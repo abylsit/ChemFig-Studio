@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {console, Math, JSON, Map, Set, Array, Object, String, Number, TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer};
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js'])
+for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, {filename: f});
 const CF = ctx.CF; let fail = 0;
 const near = (name, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${(+got).toFixed(3)} (expected ${want} ± ${tol})`); };
@@ -39,5 +39,10 @@ near('fraction above 50 kJ/mol at 300 K vs Arrhenius-like estimate (log10)', Mat
 const E = CF.figs.energy.test;
 near('energy levels parse length', E.levels('0, 80, 20, 60, -40').length, 5, 0);
 near('catalyzed barrier is lowered', E.catLevels([0, 80, -40], 0.5)[1], 40, 1e-9);
+const V = CF.figs.vapor.test;
+near('water vapor pressure at its boiling point (atm)', V.vp(40.7, 100, 100), 1, 1e-9);
+near('water vapor pressure at 25 °C, measured-data curve (mmHg)', V.vpL({name: 'Water'}, 25, true) * 760, 23.8, 0.3);
+near('ethanol vapor pressure at 78.4 °C (mmHg)', V.vpL({name: 'Ethanol'}, 78.4, true) * 760, 760, 10);
+near('ether vapor pressure at 20 °C (mmHg, real ~440)', V.vp(26.5, 34.6, 20) * 760, 440, 25);
 console.log(fail ? `${fail} check(s) failed` : 'All science checks passed');
 process.exit(fail ? 1 : 0);

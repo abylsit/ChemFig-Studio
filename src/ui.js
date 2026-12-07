@@ -3,8 +3,8 @@
 'use strict';
 const {$, esc, ctl, clone, toast} = CF;
 const CATS = [['Equations & tables', ['equation', 'table', 'ratetable']], ['Acids & equilibrium', ['titration', 'species', 'lechatelier', 'gibbs']], ['Kinetics & energy', ['kinetics', 'energy', 'mb', 'heating', 'calor']],
-  ['States & solutions', ['phase', 'vapor', 'solubility', 'beer', 'spectrum']], ['Atoms', ['pes', 'massspec', 'ionization']], ['Particles', ['pbox', 'rxparticles', 'precip', 'hydration']], ['Molecules', ['lewis', 'vsepr', 'imf', 'acidstrength', 'organic']], ['Solids', ['solids']]];
-const SOON = ['Lab setups', 'Electrochemistry'];
+  ['States & solutions', ['phase', 'vapor', 'solubility', 'beer', 'spectrum']], ['Atoms', ['pes', 'massspec', 'ionization']], ['Particles', ['pbox', 'rxparticles', 'precip', 'hydration']], ['Molecules', ['lewis', 'vsepr', 'imf', 'acidstrength', 'organic']], ['Solids', ['solids']], ['Electrochemistry', ['echem']], ['Lab setups', ['lab', 'reading']]];
+const SOON = [];
 const catOf = id => (CATS.find(c => c[1].includes(id)) || CATS[0]);
 const COMMON = {size: 'test', w: 5, h: 3.25, font: 'Arial, Helvetica, sans-serif', fs: 10, lw: 1.25, mode: 'color', curve: '#1f4fa3', grid: false, transp: false, titleMode: 'auto', title: '', xl: '', yl: '', stamp: true};
 const KEY = 'chemfig2';
@@ -33,7 +33,7 @@ function drawTabs() {
   // any registered figure not listed in CATS goes into the last group so nothing is hidden
   const listed = CATS.flatMap(c => c[1]); const extra = CF.order.filter(id => !listed.includes(id)); if (extra.length) CATS[CATS.length - 1][1].push(...extra);
   const cur = catOf(st.type);
-  $('#tabs').innerHTML = CATS.map(c => `<button class="tab" role="tab" data-cat="${esc(c[0])}" aria-selected="${c === cur}">${esc(c[0])}</button>`).join('')
+  $('#tabs').innerHTML = CATS.filter(c => c[1].some(id => CF.figs[id])).map(c => `<button class="tab" role="tab" data-cat="${esc(c[0])}" aria-selected="${c === cur}">${esc(c[0])}</button>`).join('')
     + SOON.map((s, i) => `<button class="tab${i ? '' : ' grp-start'}" disabled title="Coming in a later version">${esc(s)}</button>`).join('');
   $('#chips').innerHTML = cur[1].filter(id => CF.figs[id]).map(id => `<button class="chip" data-type="${id}" aria-pressed="${st.type === id}">${esc(CF.figs[id].label)}</button>`).join('');
 }

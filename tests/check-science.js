@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {console, Math, JSON, Map, Set, Array, Object, String, Number, TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer};
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['core.js', 'controls.js', 'particles.js', 'molecules.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js', 'figures/periodic.js', 'figures/calor.js', 'figures/pbox.js', 'figures/precip.js', 'figures/lewis.js', 'figures/imf.js', 'figures/acid.js', 'figures/organic.js', 'figures/solids.js'])
+for (const f of ['core.js', 'controls.js', 'particles.js', 'molecules.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js', 'figures/periodic.js', 'figures/calor.js', 'figures/pbox.js', 'figures/precip.js', 'figures/lewis.js', 'figures/imf.js', 'figures/acid.js', 'figures/organic.js', 'figures/solids.js', 'figures/electrochem.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, {filename: f});
 const CF = ctx.CF; let fail = 0;
 const near = (name, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${(+got).toFixed(3)} (expected ${want} ± ${tol})`); };
@@ -88,5 +88,8 @@ near('ether vapor pressure at 20 °C (mmHg, real ~440)', V.vp(26.5, 34.6, 20) * 
   near('acetamide is an amide, not an amine', gs('acetamide') === 'amide' ? 1 : 0, 1, 0); near('propanone ketone', gs('propanone') === 'ketone' ? 1 : 0, 1, 0); }
 { const T = CF.figs.solids.test; near('NaCl: Cl- larger than Na+', T.IONIC.NaCl[1][2] > T.IONIC.NaCl[0][2] ? 1 : 0, 1, 0); near('MgO charges 2+/2-', T.IONIC.MgO[0][1] - T.IONIC.MgO[1][1], 4, 0);
   const S = {mode: 'color', fs: 10, lw: 1.25, mute: '#555'}; const b = {x: 0, y: 0, w: 300, h: 200}; ['ionic', 'metallic', 'subst', 'inter', 'diamond', 'graphite', 'sio2', 'molecular', 'hydrate'].forEach(k => { const o = T.panel(k, b, {...CF.figs.solids.defaults}, S, CF.rng(1)); near(k + ' panel draws', o.svg.length > 500 && !/NaN|undefined/.test(o.svg) ? 1 : 0, 1, 0); }); }
+{ const T = CF.figs.echem.test; const c1 = T.cellCalc('zn', 'cu', {cAn: 1, cCa: 1}); near('Zn/Cu E°cell 1.10 V', c1.Ec, 1.10, 0.001); near('Zn/Cu ΔG° -212 kJ', c1.dG, -212.3, 0.5); near('Zn/Cu n = 2', c1.n, 2, 0);
+  const c2 = T.cellCalc('ni', 'ag', {cAn: 1, cCa: 0.1}); near('Ni/Ag n = 2', c2.n, 2, 0); near('Ni/Ag Nernst with 0.1 M Ag+', c2.E, 1.05 - 0.05916, 0.002);
+  const c3 = T.cellCalc('al', 'cu', {cAn: 1, cCa: 1}); near('Al/Cu n = 6', c3.n, 6, 0); near('Al/Cu E° 2.00 V', c3.Ec, 2.00, 0.001); }
 console.log(fail ? `${fail} check(s) failed` : 'All science checks passed');
 process.exit(fail ? 1 : 0);

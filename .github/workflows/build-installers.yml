@@ -19,9 +19,16 @@ jobs:
           - os: windows-latest
             name: windows
             args: '--bundles nsis'
+            release: true
+          # Small Windows installer: uses the WebView2 that Windows 10 and 11 already have (downloads it only if missing)
+          - os: windows-latest
+            name: windows-small
+            args: '--bundles nsis --config src-tauri/tauri.small.json'
+            release: false
           - os: macos-latest
             name: mac
             args: '--target universal-apple-darwin --bundles dmg'
+            release: true
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -55,8 +62,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-          releaseName: ${{ github.ref_type == 'tag' && format('ChemFig Studio {0}', github.ref_name) || '' }}
+          tagName: ${{ matrix.release && github.ref_type == 'tag' && github.ref_name || '' }}
+          releaseName: ${{ matrix.release && github.ref_type == 'tag' && format('ChemFig Studio {0}', github.ref_name) || '' }}
           releaseBody: 'Windows: run the -setup.exe. Mac: open the .dmg (see README for the first-launch steps). Or use chemfig-studio.html on any computer.'
           releaseDraft: true
           args: ${{ matrix.args }}

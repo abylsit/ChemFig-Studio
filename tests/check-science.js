@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {console, Math, JSON, Map, Set, Array, Object, String, Number, TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer};
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['core.js', 'controls.js', 'particles.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js', 'figures/periodic.js', 'figures/calor.js', 'figures/pbox.js', 'figures/precip.js'])
+for (const f of ['core.js', 'controls.js', 'particles.js', 'molecules.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js', 'figures/periodic.js', 'figures/calor.js', 'figures/pbox.js', 'figures/precip.js', 'figures/lewis.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, {filename: f});
 const CF = ctx.CF; let fail = 0;
 const near = (name, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${(+got).toFixed(3)} (expected ${want} ± ${tol})`); };
@@ -65,5 +65,11 @@ near('ether vapor pressure at 20 °C (mmHg, real ~440)', V.vp(26.5, 34.6, 20) * 
 { const T = CF.figs.precip.test; const m = T.mix({s1: 'AgNO3', n1: 4, s2: 'NaCl', n2: 3}); near('AgNO3 + NaCl: 3 AgCl precipitate', m.nppt, 3, 0); near('... 1 Ag+ left', m.left['Ag+'], 1, 0);
   const m2 = T.mix({s1: 'Pb(NO3)2', n1: 3, s2: 'KI', n2: 4}); near('Pb(NO3)2 + KI: 2 PbI2', m2.nppt, 2, 0); near('formula PbI2', m2.ppt.formula === 'PbI2' ? 1 : 0, 1, 0);
   near('Ca3(PO4)2 formula', T.formulaOf('Ca2+', 'PO4^3-') === 'Ca3(PO4)2' ? 1 : 0, 1, 0); near('NaNO3 + KCl: no precipitate', T.mix({s1: 'Mg(NO3)2', n1: 2, s2: 'KCl', n2: 2}).ppt ? 1 : 0, 0, 0); }
+{ const M = CF.M; const st = k => M.structures(k, 'fc');
+  near('CO2: two double bonds', st('co2')[0].orders[0] + st('co2')[0].orders[1], 4, 0);
+  near('nitrate has 3 resonance structures', st('no3').length, 3, 0); near('ozone has 2', st('o3').length, 2, 0);
+  near('N2O best: N≡N–O (triple first)', st('n2o')[0].orders[0], 3, 0); near('water: 2 lone pairs on O', st('h2o')[0].lps[0], 2, 0);
+  const v = CF.figs.vsepr.test.vseprData; near('SF4 is seesaw', v('sf4', 'fc').g.shape[0] === 'seesaw' ? 1 : 0, 1, 0); near('XeF4 is square planar', v('xef4', 'fc').g.shape[0] === 'square planar' ? 1 : 0, 1, 0);
+  near('NH3 trigonal pyramidal', v('nh3', 'fc').g.shape[0] === 'trigonal pyramidal' ? 1 : 0, 1, 0); near('ClF3 T-shaped', v('clf3', 'fc').g.shape[0] === 'T-shaped' ? 1 : 0, 1, 0); }
 console.log(fail ? `${fail} check(s) failed` : 'All science checks passed');
 process.exit(fail ? 1 : 0);

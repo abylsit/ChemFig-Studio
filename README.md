@@ -27,7 +27,7 @@ Everything here is original work, built from the science up. AP Chemistry is the
 Every figure can:
 
 - save as **SVG** (sharp at any size; Word, PowerPoint and Google accept it) or **PNG** at 150, 300 or 600 dpi, or copy straight to the clipboard;
-- use preset sizes (test question, handout, slide) or any size, your font, font size, line weight, and colour, grayscale or black and white;
+- use preset sizes (test question, handout, slide) or any size, your font, font size, line weight, and color, grayscale or black and white;
 - have any label dragged to a new spot;
 - hide identities or swap values for letters, for questions;
 - make **test versions**: Forms A to H with different but equivalent values, each with its own answer key, saved together in one go;

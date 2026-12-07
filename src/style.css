@@ -1,7 +1,7 @@
 /* VOICE work tool for a teacher building tests and slides; calm, exact, print-minded
    IDEA a figure bench: the white printed page sits on a graphite lab bench, controls in drawers beside it
    PICTURE the live publication figure itself, large on its paper sheet, redrawn as every control moves
-   COLOUR graphite bench #1e2422, white paper, phenolphthalein pink #d6246e as the one accent
+   COLOR graphite bench #1e2422, white paper, phenolphthalein pink #d6246e as the one accent
    TYPE system UI sans for the tool (offline, no web fonts); figures default to Arial/Helvetica for print fidelity
    LAYOUT laptop: controls 330px left, page right, versions band below; phone: title, page, controls */
 :root{color-scheme:light dark;--bg:light-dark(#eef0ee,#121614);--bench:light-dark(#1e2422,#0b0e0d);--panel:light-dark(#ffffff,#1b201e);--ink:light-dark(#151a18,#e7ebe9);--mute:light-dark(#5b6662,#9aa6a1);--line:light-dark(#d5dad7,#2f3633);--pink:#d6246e;--pinkSoft:light-dark(#fde7f0,#3a1726)}

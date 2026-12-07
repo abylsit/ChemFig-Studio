@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {console, Math, JSON, Map, Set, Array, Object, String, Number, TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer};
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js'])
+for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, {filename: f});
 const CF = ctx.CF; let fail = 0;
 const near = (name, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${(+got).toFixed(3)} (expected ${want} ± ${tol})`); };
@@ -23,5 +23,12 @@ near('sodium electron count from PES peaks', pk.reduce((s, q) => s + q.n, 0), 11
 const tb = CF.figs.table.test;
 near('table parser handles quoted commas', tb.parse('a,"b,c",d')[0].length, 3, 0);
 const r = CF.rng(1); const v = +tb.varyCell('2.00', r, 10); near('varied number stays within ±10%', Math.abs(v / 2 - 1) <= 0.1 ? 1 : 0, 1, 0);
+const K = CF.figs.kinetics.test;
+near('first-order half-life, k = 0.0231 s⁻¹ (s)', K.half(1, 0.0231, 1), 30.0, 0.1);
+near('first-order [A] after one half-life', K.conc(1, 0.0231, 1, 30.0), 0.5, 0.001);
+near('second-order half-life, k = 0.05, [A]0 = 1 (s)', K.half(2, 0.05, 1), 20, 0.001);
+const R = CF.figs.ratetable.test.rateRows({k: 7.1e3, m: 2, n: 1, a0: 0.01, b0: 0.01, fa: 2, fb: 2});
+near('rate table: doubling A with order 2 quadruples the rate', R[1][2] / R[0][2], 4, 1e-9);
+near('rate table: doubling B with order 1 doubles the rate', R[2][2] / R[0][2], 2, 1e-9);
 console.log(fail ? `${fail} check(s) failed` : 'All science checks passed');
 process.exit(fail ? 1 : 0);

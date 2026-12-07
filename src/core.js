@@ -100,7 +100,7 @@ CF.styleOf = c => {
 /* ---------- plotting frame ---------- */
 CF.frame = (S, W, H, o) => {
   const {text, nice, decs} = CF; const fs = S.fs, tfs = fs * 0.92;
-  const L = fs * (o.yw || 4.6), B = fs * 3.7, T = o.title ? fs * 2.9 : fs * 1.2, R = fs * (o.rp || 1.8);
+  const L = fs * (o.yw || 4.6), B = fs * 3.7, T = (o.t0 || 0) + (o.title ? fs * 2.9 : fs * 1.2), R = fs * (o.rp || 1.8);
   const pw = W - L - R, ph = H - T - B;
   const lg = v => Math.log10(v);
   const X = o.log ? v => { const t = (lg(v) - lg(o.x0)) / (lg(o.x1) - lg(o.x0)); return L + (o.rev ? 1 - t : t) * pw; } : v => { const t = (v - o.x0) / (o.x1 - o.x0); return L + (o.rev ? 1 - t : t) * pw; };
@@ -118,8 +118,8 @@ CF.frame = (S, W, H, o) => {
   let ticks = '';
   for (const t of xt) { const x = X(t.v); if (x < L - 0.5 || x > L + pw + 0.5) continue; ticks += `<line x1="${f(x)}" y1="${f(T + ph)}" x2="${f(x)}" y2="${f(T + ph + (t.minor ? tk * 0.55 : tk))}" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>`; if (!o.noXl && t.l) ticks += text(x, T + ph + tk + tfs * 1.05, t.l, {fs: tfs, a: 'middle'}); }
   for (const t of yt) { const y = Y(t.v); ticks += `<line x1="${f(L - tk)}" y1="${f(y)}" x2="${f(L)}" y2="${f(y)}" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>`; if (!o.noYl && t.l != null) ticks += text(L - tk * 1.6, y + tfs * 0.35, t.l, {fs: tfs, a: 'end'}); }
-  let lab = text(L + pw / 2, H - fs * 0.8, o.xl, {fs, a: 'middle', id: 'xlabel', rich: true}) + text(fs * 1.25, T + ph / 2, o.yl, {fs, a: 'middle', rot: -90, id: 'ylabel', rich: true});
-  if (o.title) lab += text(L + pw / 2, fs * 1.7, o.title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'});
+  let lab = text(L + pw / 2, H - fs * 0.8, o.xl, {fs, a: 'middle', id: (o.idp || '') + 'xlabel', rich: true}) + text(fs * 1.25, T + ph / 2, o.yl, {fs, a: 'middle', rot: -90, id: (o.idp || '') + 'ylabel', rich: true});
+  if (o.title) lab += text(L + pw / 2, (o.t0 || 0) + fs * 1.7, o.title, {fs: fs * 1.12, a: 'middle', b: true, id: (o.idp || '') + 'title'});
   return {X, Y, L, T, R, B, pw, ph, under: g, over: axes + ticks + lab};
 };
 CF.place = (fr, x, y, lines, fs, pref) => {

@@ -28,7 +28,7 @@
     "category": "Education",
     "shortDescription": "Publication-quality chemistry figures, offline",
     "longDescription": "ChemFig Studio makes publication-quality chemistry figures for tests, slides and handouts. It works offline and uses no AI.",
-    "copyright": "Andrew Irvine. CC BY-NC-SA 4.0",
+    "copyright": "Andrew Irvine. PolyForm Noncommercial 1.0.0",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

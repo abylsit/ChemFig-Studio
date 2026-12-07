@@ -2,7 +2,7 @@
 name = "chemfig-studio"
 version = "1.0.0"
 description = "ChemFig Studio: offline publication-quality chemistry figures"
-license = "CC-BY-NC-SA-4.0"
+license = "PolyForm-Noncommercial-1.0.0"
 edition = "2021"
 
 [build-dependencies]

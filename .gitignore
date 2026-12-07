@@ -1,0 +1,14 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+tests/shots/
+dist/app/
+dist/web/
+
+# Operating-system and editor clutter that can carry folder names
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+__pycache__/

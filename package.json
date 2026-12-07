@@ -1,0 +1,16 @@
+{
+  "name": "chem-figures",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ChemFig Studio: offline publication-quality chemistry figures",
+  "scripts": {
+    "build": "python build.py",
+    "test": "node tests/check-science.js && node tests/check-browser.js",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0",
+    "puppeteer-core": "^23.0.0"
+  },
+  "license": "CC-BY-NC-SA-4.0"
+}

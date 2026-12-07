@@ -1,0 +1,10 @@
+ChemFig Studio
+Copyright Andrew Irvine. Licensed under CC BY-NC-SA 4.0 (see LICENSE).
+
+This project bundles third-party software that keeps its own license:
+
+- MathJax 3.2.2 (vendor/mathjax-tex-svg-full.js), including the mhchem extension.
+  Copyright The MathJax Consortium. Apache License 2.0 (vendor/LICENSE-mathjax.txt).
+  https://www.mathjax.org
+
+The desktop app is built with Tauri (MIT or Apache 2.0), https://tauri.app

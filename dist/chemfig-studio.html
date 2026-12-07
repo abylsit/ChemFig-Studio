@@ -1643,8 +1643,8 @@ CF.selftest = () => {
     const F = CF.figs[id];
     try {
       const r = CF.render(id, clone(F.defaults), COMMON);
-      if (!/^<svg[\s\S]*<\/svg>$/.test(r.svg) || /NaN|undefined/.test(r.svg)) throw new Error('bad svg');
-      if (F.vary) { const vs = F.vary(clone(F.defaults), clone(F.varyDefaults || {}), CF.rng(7), 4); vs.forEach(p => { const rr = CF.render(id, p, COMMON, 'A'); if (/NaN|undefined/.test(rr.svg)) throw new Error('bad version svg'); }); }
+      if (!/^<svg[\s\S]*<\/svg>$/.test(r.svg) || /\bNaN\b|undefined/.test(r.svg)) throw new Error('bad svg');
+      if (F.vary) { const vs = F.vary(clone(F.defaults), clone(F.varyDefaults || {}), CF.rng(7), 4); vs.forEach(p => { const rr = CF.render(id, p, COMMON, 'A'); if (/\bNaN\b|undefined/.test(rr.svg)) throw new Error('bad version svg'); }); }
       out.push(id + ':ok');
     } catch (e) { out.push(id + ':FAIL ' + e.message); }
   }

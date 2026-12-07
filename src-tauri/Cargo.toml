@@ -1,6 +1,6 @@
 [package]
 name = "chemfig-studio"
-version = "1.0.0"
+version = "1.1.0"
 description = "ChemFig Studio: offline publication-quality chemistry figures"
 license = "PolyForm-Noncommercial-1.0.0"
 edition = "2021"

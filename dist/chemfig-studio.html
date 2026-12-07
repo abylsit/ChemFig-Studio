@@ -128,7 +128,7 @@ footer{padding:0 max(3vw,16px) 28px;color:var(--mute);font-size:13px}
   <div class="vhead" id="vhead"></div>
   <div class="vgrid" id="vgrid"></div>
 </section>
-<footer>ChemFig Studio 1.0.0, by Andrew Irvine. PolyForm Noncommercial 1.0.0. Figures are computed models: check values before high-stakes use. Works offline, and nothing is sent anywhere. Equations typeset with MathJax (Apache License 2.0).</footer>
+<footer>ChemFig Studio 1.1.0, by Andrew Irvine. PolyForm Noncommercial 1.0.0. Figures are computed models: check values before high-stakes use. Works offline, and nothing is sent anywhere. Equations typeset with MathJax (Apache License 2.0).</footer>
 <div id="toast" role="status"></div>
 <script>
 /* ChemFig Studio core: helpers, plotting frame, text, style, registry, export.
@@ -688,6 +688,56 @@ M.netDipole = (cEl, outs, vecs, lps) => { const v = [0, 0, 0]; outs.forEach((el,
   // lone pairs add density on their side; treat each as +0.5 toward the lone pair when the atoms are not symmetric
   return v; };
 M.label = s => CF.P.label(String(s));
+})();
+
+/* Element data and electron configurations shared by the orbital, Bohr model and nuclide figures. */
+(function () {
+'use strict';
+const E = CF.E = {};
+E.SYM = ['', 'H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca', 'Sc', 'Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu', 'Zn', 'Ga', 'Ge', 'As', 'Se', 'Br', 'Kr',
+  'Rb', 'Sr', 'Y', 'Zr', 'Nb', 'Mo', 'Tc', 'Ru', 'Rh', 'Pd', 'Ag', 'Cd', 'In', 'Sn', 'Sb', 'Te', 'I', 'Xe', 'Cs', 'Ba', 'La', 'Ce', 'Pr', 'Nd', 'Pm', 'Sm', 'Eu', 'Gd', 'Tb', 'Dy', 'Ho', 'Er', 'Tm', 'Yb', 'Lu',
+  'Hf', 'Ta', 'W', 'Re', 'Os', 'Ir', 'Pt', 'Au', 'Hg', 'Tl', 'Pb', 'Bi', 'Po', 'At', 'Rn', 'Fr', 'Ra', 'Ac', 'Th', 'Pa', 'U', 'Np', 'Pu', 'Am'];
+E.NAME = ['', 'hydrogen', 'helium', 'lithium', 'beryllium', 'boron', 'carbon', 'nitrogen', 'oxygen', 'fluorine', 'neon', 'sodium', 'magnesium', 'aluminum', 'silicon', 'phosphorus', 'sulfur', 'chlorine', 'argon',
+  'potassium', 'calcium', 'scandium', 'titanium', 'vanadium', 'chromium', 'manganese', 'iron', 'cobalt', 'nickel', 'copper', 'zinc', 'gallium', 'germanium', 'arsenic', 'selenium', 'bromine', 'krypton',
+  'rubidium', 'strontium', 'yttrium', 'zirconium', 'niobium', 'molybdenum', 'technetium', 'ruthenium', 'rhodium', 'palladium', 'silver', 'cadmium', 'indium', 'tin', 'antimony', 'tellurium', 'iodine', 'xenon', 'cesium', 'barium'];
+// mass number of the most abundant (or longest-lived) isotope
+const MA = {1: 1, 2: 4, 3: 7, 4: 9, 5: 11, 6: 12, 7: 14, 8: 16, 9: 19, 10: 20, 11: 23, 12: 24, 13: 27, 14: 28, 15: 31, 16: 32, 17: 35, 18: 40, 19: 39, 20: 40, 21: 45, 22: 48, 23: 51, 24: 52, 25: 55, 26: 56, 27: 59, 28: 58, 29: 63, 30: 64,
+  31: 69, 32: 74, 33: 75, 34: 80, 35: 79, 36: 84, 37: 85, 38: 88, 39: 89, 40: 90, 41: 93, 42: 98, 43: 98, 44: 102, 45: 103, 46: 106, 47: 107, 48: 114, 49: 115, 50: 120, 51: 121, 52: 130, 53: 127, 54: 132, 55: 133, 56: 138,
+  74: 184, 78: 195, 79: 197, 80: 202, 82: 208, 83: 209, 84: 209, 86: 222, 88: 226, 90: 232, 92: 238, 94: 244, 95: 243};
+Object.assign(E.NAME, {74: 'tungsten', 78: 'platinum', 79: 'gold', 80: 'mercury', 82: 'lead', 83: 'bismuth', 84: 'polonium', 86: 'radon', 88: 'radium', 90: 'thorium', 92: 'uranium', 94: 'plutonium', 95: 'americium'});
+E.massNum = Z => MA[Z] || null;
+E.zOf = s => E.SYM.indexOf(String(s).trim());
+// subshells in filling (Madelung) order
+E.ORDER = ['1s', '2s', '2p', '3s', '3p', '4s', '3d', '4p', '5s', '4d', '5p', '6s', '4f', '5d', '6p'];
+E.CAP = {s: 2, p: 6, d: 10, f: 14};
+const EXC = {24: {'3d': 5, '4s': 1}, 29: {'3d': 10, '4s': 1}, 41: {'4d': 4, '5s': 1}, 42: {'4d': 5, '5s': 1}, 44: {'4d': 7, '5s': 1}, 45: {'4d': 8, '5s': 1}, 46: {'4d': 10, '5s': 0}, 47: {'4d': 10, '5s': 1}};
+E.isException = Z => !!EXC[Z];
+const nOf = s => +s[0], lOf = s => 'spdf'.indexOf(s[1]);
+// configuration as {subshell: electrons}; q is the ion charge (+2 removes two electrons)
+E.config = (Z, q = 0, aufbauOnly = false) => {
+  const cf = {}; let left = Z;
+  for (const s of E.ORDER) { if (left <= 0) break; const e = Math.min(E.CAP[s[1]], left); cf[s] = e; left -= e; }
+  if (!aufbauOnly && EXC[Z]) Object.assign(cf, EXC[Z]);
+  if (q > 0) { // cations lose electrons from the highest n first (4s before 3d), then the highest l
+    let rm = q; while (rm > 0) { const keys = Object.keys(cf).filter(k => cf[k] > 0).sort((a, b) => nOf(b) - nOf(a) || lOf(b) - lOf(a)); if (!keys.length) break; cf[keys[0]]--; rm--; } }
+  if (q < 0) { let add = -q; for (const s of E.ORDER) { if (add <= 0) break; const room = E.CAP[s[1]] - (cf[s] || 0); const e = Math.min(room, add); if (e > 0) { cf[s] = (cf[s] || 0) + e; add -= e; } } }
+  return cf;
+};
+// subshells in written order (by n, then l), dropping empty ones except a d or s left empty by an exception
+E.written = cf => Object.keys(cf).filter(k => cf[k] > 0).sort((a, b) => E.ORDER.indexOf(a) - E.ORDER.indexOf(b));
+E.byShell = cf => Object.keys(cf).filter(k => cf[k] > 0).sort((a, b) => nOf(a) - nOf(b) || lOf(a) - lOf(b));
+const SUP = CF.sup;
+E.configText = (cf, o = {}) => { // o.order: 'fill' | 'shell'; o.noble: shorthand
+  let keys = o.order === 'shell' ? E.byShell(cf) : E.written(cf); let pre = '';
+  if (o.noble) { const tot = keys.reduce((s, k) => s + cf[k], 0);
+    for (const ng of [86, 54, 36, 18, 10, 2]) { if (ng >= tot) continue; const core = E.config(ng); const ck = Object.keys(core);
+      if (ck.every(k => cf[k] === core[k])) { pre = '[' + E.SYM[ng] + '] '; keys = keys.filter(k => !ck.includes(k)); break; } } }
+  return pre + keys.map(k => k + (o.rich ? '^{' + cf[k] + '}' : SUP(cf[k]))).join(' ');
+};
+E.unpaired = cf => Object.keys(cf).reduce((s, k) => { const n = E.CAP[k[1]] / 2, e = cf[k]; return s + (e <= n ? e : 2 * n - e); }, 0);
+E.ionText = (sym, q) => sym + (q ? CF.sup((Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '-')) : '');
+// "Fe3+", "O2-", "Na+", "Cl-", "Fe" -> {Z, q}
+E.parseIon = s => { const m = String(s).trim().match(/^([A-Z][a-z]?)(?:\^?\{?(\d*)([+\-−])\}?)?$/); if (!m) return null; const Z = E.zOf(m[1]); if (Z < 1) return null; const q = m[3] ? (m[3] === '+' ? 1 : -1) * (m[2] ? +m[2] : 1) : 0; return {Z, q}; };
 })();
 
 /* Chemical equations typeset with MathJax + mhchem, drawn as SVG paths (no fonts needed). */
@@ -2461,37 +2511,63 @@ function drawLewis(m, st, x0, y0, U, S, p, o = {}) {
 // extent of a structure in bond units (for fitting)
 function extent(m) { const xs = m.atoms.map(a => a[1]), ys = m.atoms.map(a => a[2]); return {w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2}; }
 M.draw = drawLewis; M.lpSlots = lpSlots; M.extent = extent; M.qs = qs;
+// planted errors for "find the mistake" questions: returns a changed copy of the structure and what is wrong with it
+function plantLewis(m, st, kind, r) {
+  const n = m.atoms.length, el = i => m.atoms[i][0], isH = i => el(i) === 'H'; const s2 = {orders: st.orders.slice(), lps: st.lps.slice(), fc: st.fc.slice()};
+  const tot = m.atoms.reduce((a, x) => a + M.VAL[x[0]], 0) - m.q; const opts = [];
+  const heavyLp = [...Array(n).keys()].filter(i => !isH(i) && st.lps[i] > 0); if (heavyLp.length) opts.push('lpmissing');
+  const heavy = [...Array(n).keys()].filter(i => !isH(i)); if (heavy.length) opts.push('lpextra');
+  const multi = m.bonds.map((b, k) => k).filter(k => st.orders[k] > 1); if (multi.length) opts.push('bondmissing');
+  const single = m.bonds.map((b, k) => k).filter(k => st.orders[k] < 3 && !isH(m.bonds[k][0]) && !isH(m.bonds[k][1])); if (single.length) opts.push('bondextra');
+  if (m.atoms.some(a => a[0] === 'H')) opts.push('hlp');
+  if (!opts.length) return {st: s2, msg: ''};
+  if (!opts.includes(kind)) kind = CF.pick(r, opts);
+  let msg = '';
+  const around = i => 2 * s2.lps[i] + 2 * m.bonds.reduce((a, b, k) => a + (b[0] === i || b[1] === i ? s2.orders[k] : 0), 0);
+  if (kind === 'lpmissing') { const i = CF.pick(r, heavyLp); s2.lps[i]--; msg = `${el(i)} is missing a lone pair (${around(i)} electrons around it)`; }
+  if (kind === 'lpextra') { const i = CF.pick(r, heavy); s2.lps[i]++; msg = `${el(i)} has an extra lone pair (${around(i)} electrons around it)`; }
+  if (kind === 'bondmissing') { const k = CF.pick(r, multi); s2.orders[k]--; const [a, b] = m.bonds[k]; msg = `the ${el(a)}–${el(b)} bond should be ${['', 'single', 'double', 'triple'][st.orders[k]]}; ${around(a) < 8 && el(a) !== 'H' ? el(a) : el(b)} is left without an octet`; }
+  if (kind === 'bondextra') { const k = CF.pick(r, single); s2.orders[k]++; const [a, b] = m.bonds[k]; msg = `the ${el(a)}–${el(b)} bond should be ${['', 'single', 'double', 'triple'][st.orders[k]]}, not ${['', 'single', 'double', 'triple'][s2.orders[k]]}`; }
+  if (kind === 'hlp') { const hs = [...Array(n).keys()].filter(isH); const i = CF.pick(r, hs); s2.lps[i]++; msg = 'a hydrogen atom has a lone pair (H holds only 2 electrons)'; }
+  const used = 2 * s2.lps.reduce((a, x) => a + x, 0) + 2 * s2.orders.reduce((a, x) => a + x, 0);
+  s2.fc = m.atoms.map((a, i) => M.VAL[a[0]] - 2 * s2.lps[i] - m.bonds.reduce((t, b, k) => t + (b[0] === i || b[1] === i ? s2.orders[k] : 0), 0));
+  return {st: s2, msg: msg + (used !== tot ? `; the structure shows ${used} valence electrons instead of ${tot}` : ''), kind};
+}
 function lewisRender(p, S, W, H, cm) {
   const keys = String(p.list || '').split(/[,\s]+/).filter(k => M.LIB[k]); const mk = keys.length ? keys : [p.mol];
   const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.4; const capH = p.names ? fs * 1.8 : 0;
   // one cell per molecule, or per resonance structure for a single molecule
-  const cells = []; mk.forEach(k => { const m = M.LIB[k]; const sts = M.structures(k, p.rule); const use = p.resonance && mk.length === 1 ? sts : [sts[p.which % sts.length] || sts[0]]; use.forEach((st, i) => cells.push({k, m, st, res: use.length > 1, i})); });
+  const cells = []; const er = CF.rng(+p.errSeed || 1); const errAt = p.error ? (p.errWhich === 'one' ? Math.floor(er() * mk.length) : -1) : -2;
+  mk.forEach((k, mi) => { const m = M.LIB[k]; const sts = M.structures(k, p.rule); const use = p.resonance && mk.length === 1 && !p.error ? sts : [sts[p.which % sts.length] || sts[0]];
+    use.forEach((st, i) => { let st2 = st, msg = ''; if (errAt === -1 || errAt === mi) { const pl = plantLewis(m, st, p.error, er); st2 = pl.st; msg = pl.msg; } cells.push({k, m, st: st2, res: use.length > 1, i, msg}); }); });
   const n = cells.length; const arrowW = cells[0].res ? fs * 3 : fs * 1.5; const cellW = (W - (n - 1) * arrowW) / n;
   const availH = H - top - capH; const U = Math.min(...cells.map(c => { const e = extent(c.m); return Math.min(cellW / (e.w + 1.9), availH / (e.h + 1.9)); }), fs * 4.2) * p.size;
   let svg = title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : '';
   cells.forEach((c, i) => { const e = extent(c.m); const cx = i * (cellW + arrowW) + cellW / 2 - e.cx * U, cy = top + (H - top - capH) / 2 + e.cy * U;
-    const d = drawLewis(c.m, c.st, cx, cy, U, S, p); svg += `<g data-lid="m${i}"${CF.off['m' + i] ? ` transform="translate(${f(CF.off['m' + i][0])} ${f(CF.off['m' + i][1])})"` : ''}>${d.svg}</g>`;
+    const d = drawLewis(c.m, c.st, cx, cy, U, S, p.error ? {...p, fc: false} : p); svg += `<g data-lid="m${i}"${CF.off['m' + i] ? ` transform="translate(${f(CF.off['m' + i][0])} ${f(CF.off['m' + i][1])})"` : ''}>${d.svg}</g>`;
     if (c.res && i < n - 1) { const ax = (i + 1) * (cellW + arrowW) - arrowW + fs * 0.4, ay = top + (H - top - capH) / 2; svg += CF.arrow(ax, ay, ax + arrowW - fs * 0.8, ay, {both: true, w: S.lw, hl: fs * 0.6}); }
     if (p.names && (!c.res || i === 0)) { const nx = c.res ? W / 2 : i * (cellW + arrowW) + cellW / 2; svg += text(nx, H - fs * 0.5, p.nameStyle === 'name' ? c.m.name : p.nameStyle === 'both' ? `${M.label(c.m.f)}, ${c.m.name}` : M.label(c.m.f), {fs, a: 'middle', rich: 'auto', id: 'n' + i}); }
   });
   const facts = mk.map(k => { const m = M.LIB[k], sts = M.structures(k, p.rule), st = sts[0]; const c = M.central(m); const bonded = M.neighbors(m, c).length; const g = M.geometry(bonded, st.lps[c]);
     const tot = m.atoms.reduce((s, a) => s + M.VAL[a[0]], 0) - m.q;
     return `${m.f.replace('^', '')} (${m.name}): ${tot} valence electrons; ${sts.length > 1 ? sts.length + ' resonance structures; ' : ''}central ${m.atoms[c][0]} has ${bonded} bonded atom${bonded > 1 ? 's' : ''} and ${st.lps[c]} lone pair${st.lps[c] === 1 ? '' : 's'}: ${g.edg} electron domains, ${g.shape[0]} shape${st.fc.some(x => x) ? '; formal charges ' + m.atoms.map((a, j) => st.fc[j] ? `${a[0]} ${qs(st.fc[j])}` : '').filter(Boolean).join(', ') : ''}`; });
-  return {body: svg, facts, key: facts.join(' | ')};
+  const errs = cells.filter(c => c.msg).map(c => `Planted error in ${c.m.f.replace('^', '')}${mk.length > 1 ? ' (structure ' + (cells.indexOf(c) + 1) + ')' : ''}: ${c.msg}`); facts.unshift(...errs);
+  return {body: svg, facts, key: errs.length ? errs.join(' | ') : facts.join(' | ')};
 }
 CF.register({
   render: lewisRender, id: 'lewis', label: 'Lewis structures', group: 'Molecules',
-  defaults: {mol: 'co2', list: '', rule: 'fc', mode: 'complete', resonance: true, which: 0, fc: true, fcCircle: true, brackets: true, bondDots: false, names: true, nameStyle: 'formula', colorAtoms: false, size: 1, atomScale: 1},
+  defaults: {mol: 'co2', list: '', rule: 'fc', mode: 'complete', error: '', errWhich: 'each', errSeed: 1, resonance: true, which: 0, fc: true, fcCircle: true, brackets: true, bondDots: false, names: true, nameStyle: 'formula', colorAtoms: false, size: 1, atomScale: 1},
   note: 'Structures come from a search over every way to place the electrons, keeping the ones with the smallest formal charges (or octets only). Incomplete versions leave out lone pairs or multiple bonds for students to finish. Several molecules: type their keys, such as "h2o, nh3, ch4".',
   controls: p => FS('Molecule', ctl('fig', 'mol', 'Molecule or ion', 'sel', p, {opts: molOpts()}) + ctl('fig', 'list', 'Or several, by key (h2o, nh3, co2...)', 'text', p, {wide: true}) + ctl('fig', 'rule', 'Best structure', 'sel', p, {opts: [['fc', 'Smallest formal charges (expanded octets allowed)'], ['octet', 'Octet rule only']]}) + ctl('fig', 'resonance', 'Show all resonance structures', 'chk', p) + ctl('fig', 'which', 'Which structure, if not all', 'num', p, {step: 1, min: 0}))
     + FS('Complete or incomplete', ctl('fig', 'mode', 'Draw', 'sel', p, {opts: [['complete', 'Complete structure'], ['nolp', 'Bonds only (no lone pairs)'], ['skeleton', 'Skeleton (single bonds, no lone pairs)'], ['nocentral', 'Missing the lone pairs on the central atom'], ['noouter', 'Missing the lone pairs on outer atoms']]}) + ctl('fig', 'fc', 'Show formal charges', 'chk', p) + ctl('fig', 'fcCircle', 'Circle the formal charges', 'chk', p) + ctl('fig', 'brackets', 'Brackets and charge for ions', 'chk', p) + ctl('fig', 'bondDots', 'Bonds as dot pairs', 'chk', p))
+    + FS('Find the mistake', ctl('fig', 'error', 'Planted error', 'sel', p, {opts: [['', 'None'], ['random', 'Random kind'], ['lpmissing', 'Missing lone pair'], ['lpextra', 'Extra lone pair'], ['bondmissing', 'Multiple bond drawn as single'], ['bondextra', 'Extra bond'], ['hlp', 'Lone pair on hydrogen']]}) + ctl('fig', 'errWhich', 'With several molecules', 'sel', p, {opts: [['each', 'Every structure has a mistake'], ['one', 'Only one structure is wrong']]}) + ctl('fig', 'errSeed', 'Error seed', 'num', p, {step: 1}))
     + FS('Labels', ctl('fig', 'names', 'Label under each structure', 'chk', p) + ctl('fig', 'nameStyle', 'Label', 'sel', p, {opts: [['formula', 'Formula'], ['name', 'Name'], ['both', 'Both']]}) + ctl('fig', 'colorAtoms', 'Color the element symbols (color mode)', 'chk', p) + ctl('fig', 'size', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
-  numeric: ['which'],
+  numeric: ['which', 'errSeed'],
   varyDefaults: {vMol: true},
   varyControls: o => ctl('vt', 'vMol', 'Different molecule on each form', 'chk', o),
-  vary: (base, o, r, n) => { const pool = CF.shuffle(r, ['h2o', 'nh3', 'ch4', 'co2', 'hcn', 'ch2o', 'pcl3', 'nf3', 'h2s', 'of2', 'ch3cl', 'bf3', 'so2', 'o3', 'no3', 'co3', 'n2', 'c2h4', 'c2h2']); return Array.from({length: n}, (_, i) => ({...base, mol: o.vMol ? pool[i % pool.length] : base.mol, list: o.vMol ? '' : base.list})); },
+  vary: (base, o, r, n) => { const pool = CF.shuffle(r, ['h2o', 'nh3', 'ch4', 'co2', 'hcn', 'ch2o', 'pcl3', 'nf3', 'h2s', 'of2', 'ch3cl', 'bf3', 'so2', 'o3', 'no3', 'co3', 'n2', 'c2h4', 'c2h2']); return Array.from({length: n}, (_, i) => ({...base, mol: o.vMol ? pool[i % pool.length] : base.mol, list: o.vMol ? '' : base.list, errSeed: Math.floor(r() * 1000)})); },
   fileName: p => 'lewis-' + (p.list ? 'set' : p.mol),
-  test: {}
+  test: {plantLewis}
 });
 
 /* ---------- VSEPR ---------- */
@@ -3010,7 +3086,8 @@ function orgRender(p, S, W, H, cm) {
   const facts = [];
   cells.forEach((c, i) => { const col = i % cols, row = Math.floor(i / cols); const cx = col * cw + cw / 2, cy = top + row * (ch + capH) + ch / 2;
     if (!c.B) { svg += text(cx, cy, c.err, {fs, a: 'middle', c: '#c0262d'}); return; }
-    let g; if (c.md === 'condensed') { g = text(cx, cy + fs * 0.4, ext[i].t, {fs: Math.min(U * 0.42 * 1.25, cw / (ext[i].t.length * 0.62)), a: 'middle', rich: 'auto'}); }
+    let g; if (p.form === 'three' && p.blankView === c.md) { const bw = cw * 0.84, bh = ch * 0.86; g = `<rect x="${f(cx - bw / 2)}" y="${f(cy - bh / 2)}" width="${f(bw)}" height="${f(bh)}" fill="none" stroke="#888" stroke-width="${f(S.lw * 0.8)}" stroke-dasharray="5 4"/>`; }
+    else if (c.md === 'condensed') { g = text(cx, cy + fs * 0.4, ext[i].t, {fs: Math.min(U * 0.42 * 1.25, cw / (ext[i].t.length * 0.62)), a: 'middle', rich: 'auto'}); }
     else { const e = ext[i].e; const X0 = cx - ((e.x0 + e.x1) / 2) * U, Y0 = cy + ((e.y0 + e.y1) / 2) * U - (p.groups === 'label' ? U * 0.25 : 0); g = drawMol(c.B, c.md, X0, Y0, U, S, p, i); }
     svg += `<g data-lid="o${i}"${CF.off['o' + i] ? ` transform="translate(${f(CF.off['o' + i][0])} ${f(CF.off['o' + i][1])})"` : ''}>${g}</g>`;
     const formula = hill(c.B.G); const nm = c.m.name || formula; const capY = cy + ch / 2 + fs * 1.2;
@@ -3022,16 +3099,17 @@ function orgRender(p, S, W, H, cm) {
 }
 CF.register({
   render: orgRender, id: 'organic', label: 'Organic molecules', group: 'Molecules',
-  defaults: {mol: 'ethanol', list: '', form: 'structural', groups: 'label', only: '', lp: false, names: 'name', size: 1, atomScale: 1},
+  defaults: {mol: 'ethanol', list: '', form: 'structural', blankView: '', groups: 'label', only: '', lp: false, names: 'name', size: 1, atomScale: 1},
   note: 'Pick a molecule, or type keys or SMILES separated by commas (for example "ethanol, CC(=O)OC, propanone"). SMILES: C N O for atoms, = and # for double and triple bonds, parentheses for branches, ring digits, lowercase c for benzene rings.',
   controls: p => FS('Molecule', ctl('fig', 'mol', 'Molecule', 'sel', p, {opts: Object.entries(LIB).map(([k, v]) => [k, v[1]])}) + ctl('fig', 'list', 'Or several (keys or SMILES, comma separated)', 'text', p, {wide: true})
-      + ctl('fig', 'form', 'Formula style', 'sel', p, {opts: [['structural', 'Structural (every atom and bond)'], ['condensed', 'Condensed (CH3CH2OH)'], ['skeletal', 'Skeletal (line-angle)'], ['three', 'All three side by side']]}))
+      + ctl('fig', 'form', 'Formula style', 'sel', p, {opts: [['structural', 'Structural (every atom and bond)'], ['condensed', 'Condensed (CH3CH2OH)'], ['skeletal', 'Skeletal (line-angle)'], ['three', 'All three side by side']]}) + (p.form === 'three' ? ctl('fig', 'blankView', 'Leave one view blank (students draw it)', 'sel', p, {opts: [['', 'None'], ['structural', 'Structural'], ['condensed', 'Condensed'], ['skeletal', 'Skeletal']]}) : ''))
     + FS('Functional groups', ctl('fig', 'groups', 'Functional groups', 'sel', p, {opts: [['label', 'Highlight and name'], ['box', 'Highlight only (for a quiz)'], ['none', 'None']]}) + ctl('fig', 'only', 'Only this group', 'sel', p, {opts: [['', 'All groups'], ...Object.entries(GROUPS).map(([k, v]) => [k, v[0]])]}))
     + FS('Labels', ctl('fig', 'lp', 'Lone pairs on O, N and halogens (structural)', 'chk', p) + ctl('fig', 'names', 'Under each molecule', 'sel', p, {opts: [['name', 'Name'], ['formula', 'Molecular formula'], ['both', 'Name and formula'], ['none', 'Nothing (for a quiz)']]}) + ctl('fig', 'size', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
   varyDefaults: {vMol: true},
   varyControls: o => ctl('vt', 'vMol', 'Different molecule on each form', 'chk', o),
   vary: (base, o, r, n) => { const pool = CF.shuffle(r, ['ethanol', 'propanone', 'acetic', 'methylacetate', 'ethylamine', 'acetamide', 'ethanal', 'dme', 'propene', 'isopropanol', 'glycine', 'chloromethane', 'propanoic', 'ethylacetate']); return Array.from({length: n}, (_, i) => o.vMol ? {...base, mol: pool[i % pool.length], list: ''} : {...base}); },
   fileName: p => 'organic-' + (p.list ? 'set' : p.mol),
+  redrawOn: ['form'],
   test: {parse, condensed, groups, hill, build, LIB}
 });
 })();
@@ -3339,8 +3417,13 @@ const INST = {
   cyl50: {name: '50 mL graduated cylinder', minor: 1, major: 5, label: 10, dp: 1, lo: 0, hi: 50, unit: 'mL', win: 14},
   cyl100: {name: '100 mL graduated cylinder', minor: 1, major: 5, label: 10, dp: 1, lo: 0, hi: 100, unit: 'mL', win: 20},
   therm: {name: 'thermometer', minor: 1, major: 5, label: 5, dp: 1, lo: -10, hi: 110, unit: '°C', win: 12},
-  thermfine: {name: 'thermometer (0.2 °C divisions)', minor: 0.2, major: 1, label: 1, dp: 2, lo: 0, hi: 50, unit: '°C', win: 3}};
-function parseSet(s) { return String(s || '').split(',').map(t => t.trim()).filter(Boolean).map(t => { const [k, v, ...lab] = t.split(':'); return {k: k.trim(), v: parseFloat(v), lab: lab.join(':').trim()}; }).filter(o => INST[o.k] && isFinite(o.v)); }
+  thermfine: {name: 'thermometer (0.2 °C divisions)', minor: 0.2, major: 1, label: 1, dp: 2, lo: 0, hi: 50, unit: '°C', win: 3},
+  syringe: {name: 'gas syringe', minor: 1, major: 10, label: 10, dp: 1, lo: 0, hi: 100, unit: 'mL'},
+  ruler: {name: 'ruler', minor: 0.1, major: 1, label: 1, dp: 2, lo: 0, hi: 15, unit: 'cm'},
+  displace: {name: 'water displacement', minor: 1, major: 10, label: 10, dp: 1, lo: 0, hi: 100, unit: 'mL'},
+  phmeter: {name: 'pH meter', digital: true, dp: 2, lo: 0, hi: 14, unit: ''},
+  balance: {name: 'balance', digital: true, dp: 3, lo: 0, hi: 200, unit: 'g'}};
+function parseSet(s) { return String(s || '').split(',').map(t => t.trim()).filter(Boolean).map(t => { const [k, v, ...lab] = t.split(':'); const o = {k: k.trim(), v: parseFloat(v), lab: lab.join(':').trim()}; if (o.k === 'displace') { o.v2 = parseFloat(lab[0]); o.lab = lab.slice(1).join(':').trim(); if (!isFinite(o.v2)) o.v2 = o.v + 5; } return o; }).filter(o => INST[o.k] && isFinite(o.v)); }
 const fmt = (v, dp) => v.toFixed(dp);
 function drawInst(o, x, y, w, h, S, p, i) { const I = INST[o.k]; const fs = S.fs; const lw = Math.max(1, S.lw * 1.1); const col = S.mode === 'color';
   const win = p.win > 0 ? p.win * (I.win / 3) : I.win; let v0 = Math.floor((o.v - win / 2) / I.major) * I.major; v0 = Math.max(I.lo - I.major, v0); const v1 = v0 + win + I.major * 0.0;
@@ -3366,30 +3449,86 @@ function drawInst(o, x, y, w, h, S, p, i) { const I = INST[o.k]; const fs = S.fs
   [y, y + h].forEach(yy => { g += `<path d="M${f(tx - tw * 0.12)},${f(yy)} q${f(tw * 0.155)},${f(-fs * 0.35)} ${f(tw * 0.31)},0 t${f(tw * 0.31)},0 t${f(tw * 0.31)},0 t${f(tw * 0.31)},0" fill="none" stroke="#000" stroke-width="${f(lw * 0.8)}" stroke-dasharray="${f(lw * 2)} ${f(lw * 1.6)}"/>`; });
   if (p.eye) { const ec = col ? '#c0262d' : '#000'; g += `<line x1="${f(tx - tw * 0.55)}" y1="${f(ym)}" x2="${f(tx + tw * 1.15)}" y2="${f(ym)}" stroke="${ec}" stroke-width="${f(lw)}" stroke-dasharray="${f(lw * 3)} ${f(lw * 2)}"/>` + text(x + w - fs * 0.2, ym + (therm ? fs * 1.1 : -fs * 0.35), `${fmt(o.v, I.dp)} ${I.unit}`, {fs: Math.min(fs * 0.85, w * 0.3 / 4), a: 'end', c: ec, b: true, halo: true}); }
   return g; }
+/* ---------- instruments drawn whole: gas syringe, ruler, water displacement, digital pH meter and balance ---------- */
+const scaleTicks = (n0, n1, minor, major, label, put) => { for (let n = Math.round(n0 / minor); n <= Math.round(n1 / minor) + 1e-9; n++) { const v = +(n * minor).toFixed(6); const isMaj = Math.abs(v / major - Math.round(v / major)) < 1e-6, isLab = Math.abs(v / label - Math.round(v / label)) < 1e-6, half = !isMaj && Math.abs(v / major * 2 - Math.round(v / major * 2)) < 1e-6; put(v, isMaj, half, isLab); } };
+function lcd(x, y, w, h, s, S, unit) { const col = S.mode === 'color'; const fsz = h * 0.62; return `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(h * 0.12)}" fill="${col ? '#cfe3c8' : '#eee'}" stroke="#000" stroke-width="${f(S.lw)}"/>`
+  + `<text x="${f(x + w - h * 0.25)}" y="${f(y + h * 0.74)}" text-anchor="end" font-family="Consolas, 'Courier New', monospace" font-weight="bold" font-size="${f(fsz)}">${s}</text>` + (unit ? `<text x="${f(x + h * 0.2)}" y="${f(y + h * 0.7)}" font-size="${f(fsz * 0.5)}">${unit}</text>` : ''); }
+const red = S => S.mode === 'color' ? '#c0262d' : '#000';
+const EXTRA = {
+  syringe: (o, x, y, w, h, S, p) => { const fs = S.fs, lw = Math.max(1, S.lw); const col = S.mode === 'color'; const bh = Math.min(h * 0.28, w * 0.16, fs * 4.2); const bx = x + w * 0.06, L = w * 0.74; const by = y + h / 2 - bh / 2; const X = v => bx + bh * 0.25 + v / 100 * (L - bh * 0.4);
+    let g = `<path d="M${f(bx)},${f(by + bh * 0.38)} H${f(bx - bh * 0.35)} V${f(by + bh * 0.62)} H${f(bx)}" fill="#fff" stroke="#000" stroke-width="${f(lw)}"/>`;
+    g += `<rect x="${f(bx)}" y="${f(by)}" width="${f(L)}" height="${f(bh)}" fill="${col ? '#f4f9ff' : '#fff'}" stroke="#000" stroke-width="${f(lw * 1.2)}"/>`;
+    const xp = X(o.v); g += `<rect x="${f(bx + lw)}" y="${f(by + lw)}" width="${f(Math.max(0, xp - bx - lw))}" height="${f(bh - 2 * lw)}" fill="${col ? '#e3eefb' : '#f2f2f2'}"/>`;
+    g += `<rect x="${f(xp)}" y="${f(by + lw)}" width="${f(bh * 0.2)}" height="${f(bh - 2 * lw)}" fill="#444"/><rect x="${f(xp + bh * 0.2)}" y="${f(by + bh * 0.4)}" width="${f(x + w - bh * 0.3 - xp - bh * 0.2)}" height="${f(bh * 0.2)}" fill="#fff" stroke="#000" stroke-width="${f(lw * 0.8)}"/><rect x="${f(x + w - bh * 0.3)}" y="${f(by - bh * 0.05)}" width="${f(bh * 0.18)}" height="${f(bh * 1.1)}" fill="#fff" stroke="#000" stroke-width="${f(lw)}"/>`;
+    scaleTicks(0, 100, 1, 10, 10, (v, maj, half, lab) => { const len = bh * (maj ? 0.34 : half ? 0.24 : 0.14); g += `<line x1="${f(X(v))}" y1="${f(by)}" x2="${f(X(v))}" y2="${f(by + len)}" stroke="#000" stroke-width="${f(maj ? lw * 0.9 : lw * 0.5)}"/>`; if (lab) g += text(X(v), by - fs * 0.35, String(v), {fs: Math.min(fs * 0.85, (L / 11) / 1.6), a: 'middle'}); });
+    g += text(bx + L, by - fs * 1.4, 'mL', {fs: fs * 0.8, a: 'end'});
+    if (p.eye) g += `<line x1="${f(xp)}" y1="${f(by - fs * 0.2)}" x2="${f(xp)}" y2="${f(by + bh + fs * 0.3)}" stroke="${red(S)}" stroke-width="${f(lw)}" stroke-dasharray="3 2"/>` + text(xp, by + bh + fs * 1.3, `${o.v.toFixed(1)} mL`, {fs: fs * 0.9, a: 'middle', b: true, c: red(S)});
+    return g; },
+  ruler: (o, x, y, w, h, S, p) => { const fs = S.fs, lw = Math.max(0.8, S.lw); const col = S.mode === 'color'; const n = Math.max(5, Math.ceil(o.v + 1)); const rw = w * 0.94, rx = x + w * 0.03, rh = Math.min(h * 0.24, fs * 3.4); const ry = y + h * 0.5; const X = v => rx + rw * 0.03 + v / n * rw * 0.88;
+    let g = `<rect x="${f(rx)}" y="${f(ry)}" width="${f(rw)}" height="${f(rh)}" fill="${col ? '#fbf3d5' : '#fff'}" stroke="#000" stroke-width="${f(lw)}"/>`;
+    scaleTicks(0, n, 0.1, 1, 1, (v, maj, half, lab) => { const len = rh * (maj ? 0.42 : half ? 0.3 : 0.18); g += `<line x1="${f(X(v))}" y1="${f(ry)}" x2="${f(X(v))}" y2="${f(ry + len)}" stroke="#000" stroke-width="${f(maj ? lw * 0.9 : lw * 0.45)}"/>`; if (lab) g += text(X(v), ry + rh * 0.84, String(v), {fs: Math.min(fs * 0.85, rh * 0.34), a: 'middle'}); });
+    g += text(rx + rw - fs * 0.25, ry + rh * 0.84, 'cm', {fs: Math.min(fs * 0.7, rh * 0.28), a: 'end'});
+    const oh = Math.min(h * 0.14, fs * 1.8); const oy = ry - oh - 1; // the object: a pencil laid on the ruler starting at 0
+    g += `<path d="M${f(X(0))},${f(oy)} H${f(X(o.v) - oh * 1.1)} L${f(X(o.v))},${f(oy + oh / 2)} L${f(X(o.v) - oh * 1.1)},${f(oy + oh)} H${f(X(0))} Z" fill="${col ? '#f2c230' : '#ddd'}" stroke="#000" stroke-width="${f(lw)}"/>`;
+    g += `<path d="M${f(X(o.v) - oh * 0.38)},${f(oy + oh * 0.33)} L${f(X(o.v))},${f(oy + oh / 2)} L${f(X(o.v) - oh * 0.38)},${f(oy + oh * 0.67)} Z" fill="#333"/>`;
+    if (p.eye) g += `<line x1="${f(X(o.v))}" y1="${f(oy - fs * 0.2)}" x2="${f(X(o.v))}" y2="${f(ry + rh * 0.5)}" stroke="${red(S)}" stroke-width="${f(lw)}" stroke-dasharray="3 2"/>` + text(X(o.v), oy - fs * 0.5, `${o.v.toFixed(2)} cm`, {fs: fs * 0.9, a: 'middle', b: true, c: red(S)});
+    return g; },
+  displace: (o, x, y, w, h, S, p) => { const fs = S.fs, lw = Math.max(1, S.lw); const col = S.mode === 'color'; const cap = Math.max(o.v, o.v2) <= 45 ? 50 : 100; const lc = col ? (p.liquid || '#cfe3f7') : '#e6e6e6'; let g = '';
+    [[o.v, false], [o.v2, true]].forEach(([v, rock], j) => { const cwid = Math.min(w * 0.16, h * 0.17); const cx = x + w * (j ? 0.72 : 0.22) - cwid / 2; const top = y + fs * 0.5, bot = y + h - fs * 0.3; const y0v = bot - (bot - top) * 0.03, y1v = top + (bot - top) * 0.06; const Y = vv => y0v - vv / cap * (y0v - y1v);
+      g += `<rect x="${f(cx)}" y="${f(Y(v))}" width="${f(cwid)}" height="${f(bot - Y(v))}" fill="${lc}"/>`;
+      if (rock) g += `<path d="M${f(cx + cwid * 0.18)},${f(bot - lw)} q${f(-cwid * 0.06)},${f(-cwid * 0.4)} ${f(cwid * 0.28)},${f(-cwid * 0.48)} t${f(cwid * 0.36)},${f(cwid * 0.1)} q${f(cwid * 0.1)},${f(cwid * 0.28)} ${f(-cwid * 0.04)},${f(cwid * 0.38)} Z" fill="${col ? '#8a7f72' : '#888'}" stroke="#000" stroke-width="${f(lw * 0.8)}"/>`;
+      g += `<path d="M${f(cx)},${f(top)} V${f(bot)} H${f(cx + cwid)} V${f(top)}" fill="none" stroke="#000" stroke-width="${f(lw * 1.2)}"/><path d="M${f(cx - cwid * 0.4)},${f(bot)} H${f(cx + cwid * 1.4)}" stroke="#000" stroke-width="${f(lw * 2)}"/>`;
+      g += `<path d="M${f(cx)},${f(Y(v) - cwid * 0.08)} Q${f(cx + cwid * 0.1)},${f(Y(v))} ${f(cx + cwid * 0.3)},${f(Y(v))} H${f(cx + cwid * 0.7)} Q${f(cx + cwid * 0.9)},${f(Y(v))} ${f(cx + cwid)},${f(Y(v) - cwid * 0.08)}" fill="none" stroke="${col ? '#2a5d9a' : '#000'}" stroke-width="${f(lw)}"/>`;
+      scaleTicks(1, cap, 1, 5, 10, (vv, maj, half, lab) => { const len = cwid * (lab ? 0.45 : maj ? 0.32 : 0.18); g += `<line x1="${f(cx)}" y1="${f(Y(vv))}" x2="${f(cx + len)}" y2="${f(Y(vv))}" stroke="#000" stroke-width="${f(maj ? lw * 0.9 : lw * 0.45)}"/>`; if (lab) g += text(cx + cwid + fs * 0.25, Y(vv) + fs * 0.3, String(vv), {fs: fs * 0.8}); });
+      g += text(cx + cwid + fs * 0.25, top + fs * 0.2, 'mL', {fs: fs * 0.75});
+      if (p.eye) g += text(cx - fs * 0.3, Y(v) + fs * 0.3, v.toFixed(1), {fs: fs * 0.85, a: 'end', b: true, c: red(S)}); });
+    g += CF.arrow(x + w * 0.42, y + h * 0.5, x + w * 0.56, y + h * 0.5, {w: lw, hl: fs * 0.6});
+    return g; },
+  phmeter: (o, x, y, w, h, S, p) => { const fs = S.fs, lw = Math.max(1, S.lw); const col = S.mode === 'color'; const mw = Math.min(w * 0.46, h * 0.6), mh = mw * 0.8; const mx = x + w * 0.04, my = y + h * 0.06;
+    let g = `<rect x="${f(mx)}" y="${f(my)}" width="${f(mw)}" height="${f(mh)}" rx="${f(mw * 0.08)}" fill="${col ? '#dfe6ee' : '#f2f2f2'}" stroke="#000" stroke-width="${f(lw * 1.2)}"/>`;
+    g += lcd(mx + mw * 0.08, my + mh * 0.12, mw * 0.84, mh * 0.42, o.v.toFixed(2), S, 'pH'); g += text(mx + mw / 2, my + mh * 0.8, 'pH meter', {fs: Math.min(fs * 0.85, mw / 6), a: 'middle'});
+    const bw = Math.min(w * 0.36, h * 0.42), bx = x + w * 0.58, bby = y + h * 0.96; const bt = bby - bw * 1.1; const px = bx + bw * 0.5;
+    g += `<path d="M${f(mx + mw)},${f(my + mh * 0.7)} C${f(mx + mw + w * 0.12)},${f(my + mh * 0.7)} ${f(px)},${f(bt - bw * 1.3)} ${f(px)},${f(bt - bw * 0.5)}" fill="none" stroke="#000" stroke-width="${f(lw * 1.2)}"/>`;
+    g += `<rect x="${f(bx)}" y="${f(bt + bw * 0.35)}" width="${f(bw)}" height="${f(bby - bt - bw * 0.35)}" fill="${col ? '#e7f1d6' : '#eee'}"/><path d="M${f(bx)},${f(bt)} V${f(bby)} H${f(bx + bw)} V${f(bt)}" fill="none" stroke="#000" stroke-width="${f(lw * 1.2)}"/>`;
+    g += `<rect x="${f(px - bw * 0.06)}" y="${f(bt - bw * 0.5)}" width="${f(bw * 0.12)}" height="${f(bw * 1.2)}" rx="${f(bw * 0.05)}" fill="#fff" stroke="#000" stroke-width="${f(lw)}"/><circle cx="${f(px)}" cy="${f(bt + bw * 0.72)}" r="${f(bw * 0.09)}" fill="#fff" stroke="#000" stroke-width="${f(lw)}"/>`;
+    return g; },
+  balance: (o, x, y, w, h, S, p) => { const fs = S.fs, lw = Math.max(1, S.lw); const col = S.mode === 'color'; const bw = Math.min(w * 0.9, h * 1.5), bh = bw * 0.34; const bx = x + (w - bw) / 2, by = y + h * 0.95 - bh;
+    let g = `<path d="M${f(bx)},${f(by + bh)} L${f(bx + bw * 0.06)},${f(by)} H${f(bx + bw * 0.94)} L${f(bx + bw)},${f(by + bh)} Z" fill="${col ? '#dfe6ee' : '#f2f2f2'}" stroke="#000" stroke-width="${f(lw * 1.2)}"/>`;
+    g += lcd(bx + bw * 0.36, by + bh * 0.18, bw * 0.5, bh * 0.56, o.v.toFixed(3), S, ''); g += text(bx + bw * 0.88, by + bh * 0.6, 'g', {fs: bh * 0.3});
+    g += `<rect x="${f(bx + bw * 0.1)}" y="${f(by + bh * 0.3)}" width="${f(bw * 0.16)}" height="${f(bh * 0.3)}" rx="${f(bh * 0.08)}" fill="#fff" stroke="#000" stroke-width="${f(lw * 0.8)}"/>` + text(bx + bw * 0.18, by + bh * 0.51, 'TARE', {fs: bh * 0.14, a: 'middle'});
+    const pw = bw * 0.6, px = bx + (bw - pw) / 2; g += `<rect x="${f(px + pw * 0.4)}" y="${f(by - bh * 0.16)}" width="${f(pw * 0.2)}" height="${f(bh * 0.16)}" fill="#bbb" stroke="#000" stroke-width="${f(lw * 0.8)}"/><rect x="${f(px)}" y="${f(by - bh * 0.26)}" width="${f(pw)}" height="${f(bh * 0.1)}" fill="#ccc" stroke="#000" stroke-width="${f(lw)}"/>`;
+    const cw2 = pw * 0.45; g += `<path d="M${f(px + pw / 2 - cw2 / 2)},${f(by - bh * 0.26)} L${f(px + pw / 2 - cw2 * 0.4)},${f(by - bh * 0.26 - cw2 * 0.55)} H${f(px + pw / 2 + cw2 * 0.4)} L${f(px + pw / 2 + cw2 / 2)},${f(by - bh * 0.26)} Z" fill="${col ? '#f6f0e4' : '#fff'}" stroke="#000" stroke-width="${f(lw)}"/>`;
+    return g; }};
+function factOf(o) { const I = INST[o.k];
+  if (o.k === 'displace') { const dv = o.v2 - o.v; return `${o.lab ? o.lab + ' ' : ''}Water displacement: ${o.v.toFixed(1)} mL before, ${o.v2.toFixed(1)} mL after; volume of the object ${dv.toFixed(1)} mL = ${dv.toFixed(1)} cm³`; }
+  if (o.k === 'phmeter') return `${o.lab ? o.lab + ' ' : ''}pH meter: pH ${o.v.toFixed(2)}; [H₃O⁺] = ${CF.sci(10 ** -o.v, 1)} M (two decimal places in pH means two significant figures)`;
+  if (o.k === 'balance') return `${o.lab ? o.lab + ' ' : ''}Balance: ${o.v.toFixed(3)} g (digital: every digit shown counts, ${o.v.toFixed(3).replace('.', '').replace(/^0+/, '').length} significant figures)`;
+  return `${o.lab ? o.lab + ' ' : ''}${I.name}: ${fmt(o.v, I.dp)} ${I.unit} (smallest division ${I.minor} ${I.unit}, read to ±${(I.minor / 10).toFixed(I.dp)} ${I.unit}, ${String(fmt(o.v, I.dp)).replace('-', '').replace(/^0\.0*/, '').replace('.', '').length} significant figures)`; }
 function readingRender(p, S, W, H, cm) {
   const list = parseSet(p.set); const items = list.length ? list : [{k: 'buret', v: 23.46, lab: ''}]; const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.8;
   const capLines = (p.caption ? 1 : 0) + (p.blank ? 1 : 0); const capH = fs * (0.6 + capLines * 1.4); const n = items.length; const cw = W / n;
   let svg = title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : ''; const facts = [];
-  items.forEach((o, i) => { const I = INST[o.k]; const h = H - top - capH - fs * 0.6; svg += `<g data-lid="i${i}"${CF.off['i' + i] ? ` transform="translate(${f(CF.off['i' + i][0])} ${f(CF.off['i' + i][1])})"` : ''}>${drawInst(o, i * cw + cw * 0.04, top + fs * 0.3, cw * 0.92, h, S, p, i)}</g>`;
-    let ty = top + fs * 0.3 + h + fs * 1.5; const lab = o.lab || (p.caption === 'name' ? I.name[0].toUpperCase() + I.name.slice(1) : '');
+  items.forEach((o, i) => { const I = INST[o.k]; const h = H - top - capH - fs * 0.6; svg += `<g data-lid="i${i}"${CF.off['i' + i] ? ` transform="translate(${f(CF.off['i' + i][0])} ${f(CF.off['i' + i][1])})"` : ''}>${(EXTRA[o.k] || drawInst)(o, i * cw + cw * 0.04, top + fs * 0.3, cw * 0.92, h, S, p, i)}</g>`;
+    let ty = top + fs * 0.3 + h + fs * 1.5; const lab = o.lab || (p.caption === 'name' ? (I.name.startsWith('pH') ? I.name : I.name[0].toUpperCase() + I.name.slice(1)) : '');
     if (p.caption && lab) { svg += text(i * cw + cw / 2, ty, lab, {fs: Math.min(fs, cw * 0.95 / (lab.length * 0.5)), a: 'middle', b: true, id: 'c' + i}); ty += fs * 1.4; }
-    if (p.blank) svg += text(i * cw + cw / 2, ty, `Reading: ________ ${I.unit}`, {fs: Math.min(fs * 0.9, cw * 0.92 / 10.5), a: 'middle', id: 'b' + i});
-    facts.push(`${o.lab ? o.lab + ' ' : ''}${I.name}: ${fmt(o.v, I.dp)} ${I.unit} (smallest division ${I.minor} ${I.unit}, read to ±${(I.minor / 10).toFixed(I.dp)} ${I.unit}, ${String(fmt(o.v, I.dp)).replace('-', '').replace(/^0\.0*/, '').replace('.', '').length} significant figures)`); });
+    if (p.blank) svg += text(i * cw + cw / 2, ty, o.k === 'displace' ? 'Volume of object: ________ mL' : o.k === 'phmeter' ? 'Reading: pH ________' : `Reading: ________ ${I.unit}`, {fs: Math.min(fs * 0.9, cw * 0.92 / 10.5), a: 'middle', id: 'b' + i});
+    facts.push(factOf(o)); });
   if (items.length === 2 && items[0].k === items[1].k && INST[items[0].k].unit === 'mL') facts.push(`Volume delivered: ${fmt(Math.abs(items[1].v - items[0].v), INST[items[0].k].dp)} mL`);
   if (items.length === 2 && items[0].k.startsWith('therm') && items[1].k.startsWith('therm')) facts.push(`ΔT = ${fmt(items[1].v - items[0].v, Math.max(INST[items[0].k].dp, INST[items[1].k].dp))} °C`);
   return {body: svg, facts, key: facts.join('. ')};
 }
-function randomValue(k, r) { const I = INST[k]; const step = I.minor / 10; const lo = k === 'buret' ? 0.5 : I.lo + (I.hi - I.lo) * 0.1, hi = I.hi - (I.hi - I.lo) * 0.1; const v = lo + r() * (hi - lo); return +(Math.round(v / step) * step).toFixed(I.dp); }
+function randomValue(k, r) { const I = INST[k]; const q = (lo, hi, dp) => +(lo + r() * (hi - lo)).toFixed(dp);
+  if (k === 'syringe') return q(8, 92, 1); if (k === 'ruler') return q(2, 13, 2); if (k === 'phmeter') return q(1.5, 12.5, 2); if (k === 'balance') return q(1, 80, 3); if (k === 'displace') return q(15, 30, 1); const step = I.minor / 10; const lo = k === 'buret' ? 0.5 : I.lo + (I.hi - I.lo) * 0.1, hi = I.hi - (I.hi - I.lo) * 0.1; const v = lo + r() * (hi - lo); return +(Math.round(v / step) * step).toFixed(I.dp); }
 CF.register({
   render: readingRender, id: 'reading', label: 'Reading instruments', group: 'Lab setups',
   defaults: {set: 'buret:1.25:Initial, buret:23.46:Final', win: 3, liquid: '#cfe3f7', eye: false, caption: 'name', blank: true},
-  note: 'Type one or more instruments as type:value or type:value:label, separated by commas. Types: buret, cyl10, cyl25, cyl50, cyl100, therm, thermfine. The meniscus is drawn at the exact value; the key gives the reading with the right number of digits, and the volume delivered or ΔT for a pair.',
+  note: 'Type one or more instruments as type:value or type:value:label, separated by commas. Types: buret, cyl10, cyl25, cyl50, cyl100, therm, thermfine, syringe (gas syringe), ruler, phmeter, balance, and displace:before:after for water displacement. The meniscus is drawn at the exact value; the key gives the reading with the right number of digits, and the volume delivered or ΔT for a pair.',
   controls: p => FS('Instruments', ctl('fig', 'set', 'Instruments and values', 'text', p, {wide: true}) + ctl('fig', 'win', 'Zoom (bigger number shows more of the scale)', 'num', p, {step: 0.5, min: 1}) + ctl('fig', 'liquid', 'Liquid color', 'color', p))
     + FS('Labels', ctl('fig', 'caption', 'Caption', 'sel', p, {opts: [['name', 'Instrument name or your label'], ['', 'None']]}) + ctl('fig', 'blank', 'Blank for the reading', 'chk', p) + ctl('fig', 'eye', 'Show the reading (answer key version)', 'chk', p)),
   varyDefaults: {vVal: true},
   varyControls: o => ctl('vt', 'vVal', 'New random readings on each form', 'chk', o),
   vary: (base, o, r, n) => Array.from({length: n}, () => { if (!o.vVal) return {...base}; const L = parseSet(base.set); let vals = L.map(x => randomValue(x.k, r)); if (L.length === 2 && L[0].k === L[1].k && L[0].k === 'buret') { vals = vals.sort((a, b) => a - b); vals[0] = +(r() * 4 + 0.2).toFixed(2); }
-    return {...base, set: L.map((x, i) => `${x.k}:${vals[i]}${x.lab ? ':' + x.lab : ''}`).join(', ')}; }),
+    return {...base, set: L.map((x, i) => x.k === 'displace' ? `displace:${vals[i]}:${+(vals[i] + 3 + r() * 12).toFixed(1)}${x.lab ? ':' + x.lab : ''}` : `${x.k}:${vals[i]}${x.lab ? ':' + x.lab : ''}`).join(', ')}; }),
   fileName: () => 'instrument-reading',
   test: {INST, parseSet, randomValue}
 });
@@ -3532,12 +3671,442 @@ CF.register({
 });
 })();
 
+/* Orbital box diagrams and electron configurations, with optional planted errors (Hund, Pauli, aufbau). */
+(function () {
+'use strict';
+const {f, text, ctl, fs: FS, tw} = CF; const E = CF.E;
+const ORD = E.ORDER;
+function species(p) { const L = String(p.list || '').split(/[,;]+/).map(E.parseIon).filter(Boolean); return L.length ? L : [E.parseIon(p.el) || {Z: 8, q: 0}]; }
+// boxes for one species: [{sub, boxes: [[up, down], ...]}]; err planted by kind
+function boxesOf(cf) { return E.written(cf).sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b)).map(sub => { const n = E.CAP[sub[1]] / 2, e = cf[sub] || 0; const bx = []; for (let i = 0; i < n; i++) bx.push([i < e ? 1 : 0, i < e - n ? -1 : 0]); return {sub, boxes: bx}; }); }
+// which errors are possible for a configuration
+function errorOptions(cf) { const o = []; const subs = E.written(cf);
+  if (subs.some(s => { const n = E.CAP[s[1]] / 2, e = cf[s]; return n > 1 && e >= 2 && e < 2 * n; })) o.push('hund');
+  if (subs.some(s => cf[s] >= 2)) o.push('pauli');
+  if (subs.length) o.push('aufbau'); return o; }
+function plant(cf, kind, r) {
+  const opts = errorOptions(cf); if (!opts.length) return {groups: boxesOf(cf), cf, msg: ''};
+  if (kind === 'random' || !opts.includes(kind)) kind = CF.pick(r, opts);
+  if (kind === 'aufbau') { // one electron sits in a higher subshell while a lower one is not full
+    const subs = E.written(cf); const top = subs[subs.length - 1]; const c2 = {...cf}; c2[top]--; const nxt = ORD[ORD.indexOf(top) + 1]; c2[nxt] = (c2[nxt] || 0) + 1; if (!c2[top]) delete c2[top];
+    return {groups: boxesOf(c2), cf: c2, msg: `one electron is placed in ${nxt} while ${top} is not full (violates the aufbau principle)`, kind}; }
+  const g = boxesOf(cf);
+  if (kind === 'hund') { const cand = g.filter(x => { const n = x.boxes.length, e = cf[x.sub]; return n > 1 && e >= 2 && e < 2 * n; }); const x = CF.pick(r, cand); const n = x.boxes.length, e = cf[x.sub];
+    // pair electrons from the left before the other orbitals get one
+    x.boxes = x.boxes.map((_, i) => [2 * i < e ? 1 : 0, 2 * i + 1 < e ? -1 : 0]);
+    return {groups: g, cf, msg: `the ${x.sub} electrons are paired before every ${x.sub} orbital has one electron (violates Hund's rule)`, kind}; }
+  const cand = []; g.forEach(x => x.boxes.forEach((b, i) => { if (b[0] && b[1]) cand.push([x, i]); })); const [x, i] = CF.pick(r, cand); x.boxes[i] = [1, 1];
+  return {groups: g, cf, msg: `one ${x.sub} orbital holds two electrons with the same spin (violates the Pauli exclusion principle)`, kind};
+}
+function arrowsIn(x, y, b, spin, S, col) { const lw = Math.max(1, S.lw * 1.1); let g = ''; const h = b * 0.72, hl = b * 0.24;
+  const one = (cx, dir) => { const y0 = y + b / 2 + dir * h / 2, y1 = y + b / 2 - dir * h / 2; // dir 1 = up
+    g += `<line x1="${f(cx)}" y1="${f(y0)}" x2="${f(cx)}" y2="${f(y1)}" stroke="${col}" stroke-width="${f(lw)}"/>`;
+    g += `<path d="M${f(cx)},${f(y1)} L${f(cx - dir * hl * 0.6)},${f(y1 + dir * hl)}" stroke="${col}" stroke-width="${f(lw)}" fill="none" stroke-linecap="round"/>`; };
+  if (spin[0] && spin[1]) { one(x + b * 0.34, spin[0]); one(x + b * 0.66, spin[1]); } else if (spin[0]) one(x + b / 2, spin[0]); else if (spin[1]) one(x + b / 2, spin[1]);
+  return g; }
+function prep(sp, p, r) {
+  const cf0 = E.config(sp.Z, sp.q, p.aufbauOnly); let pl = {groups: boxesOf(cf0), cf: cf0, msg: ''};
+  if (p.error) pl = plant(cf0, p.error, r);
+  let groups = pl.groups, core = '';
+  if (p.core) { const tot = Object.values(cf0).reduce((s, v) => s + v, 0); for (const ng of [54, 36, 18, 10, 2]) { if (ng >= tot) continue; const cc = E.config(ng); if (Object.keys(cc).every(k => cf0[k] === cc[k])) { core = '[' + E.SYM[ng] + ']'; groups = groups.filter(g => !(g.sub in cc) || (pl.cf[g.sub] !== cc[g.sub]) || g.boxes.some(b => b[0] === 1 && b[1] === 1)); break; } } }
+  return {sp, cf0, pl, groups, core};
+}
+function orbitalRender(p, S, W, H, cm) {
+  const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.6; const r = CF.rng(+p.errSeed || 1);
+  const list = species(p).map(sp => prep(sp, p, r)); const col = S.mode === 'color' ? S.curve : '#000';
+  let svg = title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : ''; const facts = [];
+  const nameOf = d => p.hideName ? (list.length > 1 ? 'Species ' + String.fromCharCode(65 + list.indexOf(d)) : 'Element X') : E.SYM[d.sp.Z] + (d.sp.q ? '^{' + (Math.abs(d.sp.q) > 1 ? Math.abs(d.sp.q) : '') + (d.sp.q > 0 ? '+' : '-') + '}' : '');
+  const cfgOf = d => E.configText(d.pl.cf, {noble: p.notation === 'noble', order: p.order, rich: true});
+  const showBoxes = p.style !== 'config', showCfg = p.style === 'config' || p.style === 'both';
+  const labW = p.rowLabel && p.style !== 'energy' ? Math.max(...list.map(d => CF.richW(CF.richSegs(nameOf(d) + ':'), fs, true))) + fs * 1.4 : fs * 0.4;
+  const n = list.length; const rowH = (H - top - fs * 0.4) / n;
+  list.forEach((d, i) => { const y0 = top + i * rowH; let g = '';
+    if (showBoxes && p.style !== 'energy') {
+      const nb = d.groups.reduce((s, x) => s + x.boxes.length, 0), ng = d.groups.length + (d.core ? 1.4 : 0);
+      const avail = W - labW - fs * 0.8; const cfgH = showCfg ? fs * 2.2 : 0; const room = rowH - cfgH - fs * 0.6;
+      const b = Math.min(avail / (nb + ng * 0.55 + 0.2), room / 1.7, fs * 2.6) * (p.size || 1);
+      const blockH = b + (p.subLabels ? Math.min(fs, b * 0.6) * 1.5 : 0) + cfgH; const yb = y0 + (rowH - blockH) / 2;
+      const contentW = nb * b + (ng - 1) * b * 0.55; let x = labW + (n === 1 ? Math.max(0, (avail - contentW) / 2) : 0);
+      if (p.rowLabel) g += text(x - fs * 0.5, yb + b / 2 + fs * 0.35, nameOf(d) + ':', {fs, b: true, a: 'end', rich: true});
+      const x00 = x;
+      if (d.core) { g += text(x + b * 0.6, yb + b * 0.68, d.core, {fs: Math.min(fs * 1.05, b * 0.62), a: 'middle', b: true}); x += b * 1.4 + b * 0.55; }
+      d.groups.forEach(gr => { const w = gr.boxes.length * b;
+        gr.boxes.forEach((bx, k) => { g += `<rect x="${f(x + k * b)}" y="${f(yb)}" width="${f(b)}" height="${f(b)}" fill="#fff" stroke="#000" stroke-width="${f(Math.max(0.8, S.lw * 0.9))}"/>`; if (!p.blank) g += arrowsIn(x + k * b, yb, b, bx, S, col); });
+        if (p.subLabels) g += text(x + w / 2, yb + b + Math.min(fs, b * 0.6) * 1.15, gr.sub, {fs: Math.min(fs, b * 0.6), a: 'middle'});
+        x += w + b * 0.55; });
+      if (showCfg) g += text(x00, yb + blockH - fs * 0.5, p.blankCfg ? 'Electron configuration: ______________________' : cfgOf(d), {fs: fs * 1.0, id: 'cfg' + i, rich: true});
+    } else if (p.style === 'energy') {
+      if (p.rowLabel) g += text(fs * 0.4, y0 + fs * 1.1, nameOf(d), {fs, b: true, rich: true});
+      // subshells stacked by filling order, columns by s p d f
+      const subs = d.groups; const ranks = subs.map(g2 => ORD.indexOf(g2.sub)); const rmin = Math.min(...ranks), rmax = Math.max(...ranks);
+      const ax = labW + fs * 2.2; const avail = W - ax - fs * 1.4; const levels = rmax - rmin + 1; const hRoom = rowH - fs * 1.6;
+      const b = Math.min(hRoom / (levels * 1.35 + 0.4), avail / 21, fs * 2.4) * (p.size || 1);
+      const colX = {s: ax + b * 0.8, p: ax + b * 3.4, d: ax + b * 8.6, f: ax + b * 15.2};
+      const ybot = y0 + rowH - fs * 0.9, yOf = rk => ybot - (rk - rmin + 1) * (hRoom / (levels + 0.3));
+      g += CF.arrow(ax - fs * 0.6, ybot, ax - fs * 0.6, y0 + fs * 0.5, {w: S.lw, hl: fs * 0.6}) + text(ax - fs * 1.0, (ybot + y0) / 2, 'Energy', {fs: fs * 0.9, a: 'middle', rot: -90});
+      subs.forEach(gr => { const yb = yOf(ORD.indexOf(gr.sub)); const x0 = colX[gr.sub[1]];
+        gr.boxes.forEach((bx, k) => { g += `<rect x="${f(x0 + k * b)}" y="${f(yb)}" width="${f(b)}" height="${f(b)}" fill="#fff" stroke="#000" stroke-width="${f(Math.max(0.8, S.lw * 0.9))}"/>`; if (!p.blank) g += arrowsIn(x0 + k * b, yb, b, bx, S, col); });
+        if (p.subLabels) g += text(x0 + gr.boxes.length * b + b * 0.3, yb + b * 0.72, gr.sub, {fs: Math.min(fs, b * 0.7)}); });
+    } else g += (p.rowLabel ? text(labW - fs * 0.5, y0 + rowH * 0.5 + fs * 0.35, nameOf(d) + ':', {fs, b: true, a: 'end', rich: true}) : '') + text(labW, y0 + rowH * 0.5 + fs * 0.35, p.blankCfg ? '______________________' : cfgOf(d), {fs: fs * 1.1, id: 'cfg' + i, rich: true});
+    svg += `<g data-lid="row${i}"${CF.off['row' + i] ? ` transform="translate(${f(CF.off['row' + i][0])} ${f(CF.off['row' + i][1])})"` : ''}>${g}</g>`;
+    const cf = d.cf0, up = E.unpaired(cf);
+    facts.push(`${E.ionText(E.SYM[d.sp.Z], d.sp.q)} (${E.NAME[d.sp.Z] || E.SYM[d.sp.Z]}${d.sp.q ? ' ion' : ''}): ${E.configText(cf)}; shorthand ${E.configText(cf, {noble: true})}; ${up} unpaired electron${up === 1 ? '' : 's'}, ${up ? 'paramagnetic' : 'diamagnetic'}${E.isException(d.sp.Z) && !p.aufbauOnly ? '; an exception to the aufbau order' : ''}${d.pl.msg ? '. Planted error: ' + d.pl.msg : ''}`); });
+  return {body: svg, facts, key: facts.join(' | ')};
+}
+CF.register({
+  render: orbitalRender, id: 'orbital', label: 'Orbital diagrams', group: 'Atoms',
+  defaults: {el: 'O', list: '', style: 'both', notation: 'full', order: 'fill', core: false, subLabels: true, rowLabel: true, blank: false, blankCfg: false, hideName: false, error: '', errSeed: 1, aufbauOnly: false, size: 1},
+  note: 'Type an element or ion such as Fe, Fe3+ or O2-, or several separated by commas for a row each. Cations lose electrons from the highest n first (4s before 3d). Cr, Cu, Mo and Ag use their real configurations unless you turn on "aufbau order only". A planted error puts one Hund, Pauli or aufbau mistake in the boxes for students to find; the key names it.',
+  controls: p => FS('Species', ctl('fig', 'el', 'Element or ion', 'text', p, {ph: 'Fe3+'}) + ctl('fig', 'list', 'Or several (N, O, Fe3+)', 'text', p, {wide: true}) + ctl('fig', 'aufbauOnly', 'Aufbau order only (no Cr and Cu exceptions)', 'chk', p))
+    + FS('Drawing', ctl('fig', 'style', 'Show', 'sel', p, {opts: [['both', 'Boxes and configuration'], ['boxes', 'Boxes only'], ['energy', 'Boxes on an energy scale'], ['config', 'Configuration only']]}) + ctl('fig', 'notation', 'Configuration', 'sel', p, {opts: [['full', 'Full (1s² 2s² 2p⁴)'], ['noble', 'Noble gas shorthand ([He] 2s² 2p⁴)']]})
+      + ctl('fig', 'order', 'Write subshells', 'sel', p, {opts: [['fill', 'In filling order (4s before 3d)'], ['shell', 'By shell (3d before 4s)']]}) + ctl('fig', 'core', 'Noble gas core in place of inner boxes', 'chk', p) + ctl('fig', 'subLabels', 'Subshell labels', 'chk', p) + ctl('fig', 'size', 'Box size (× auto)', 'num', p, {step: 0.1, min: 0.3}))
+    + FS('Quiz options', ctl('fig', 'blank', 'Empty boxes (students fill in arrows)', 'chk', p) + ctl('fig', 'blankCfg', 'Blank line for the configuration', 'chk', p) + ctl('fig', 'rowLabel', 'Label each row', 'chk', p) + ctl('fig', 'hideName', 'Hide the identity', 'chk', p)
+      + ctl('fig', 'error', 'Planted error', 'sel', p, {opts: [['', 'None'], ['random', 'Random kind'], ['hund', "Hund's rule"], ['pauli', 'Pauli exclusion'], ['aufbau', 'Aufbau principle']]}) + ctl('fig', 'errSeed', 'Error seed', 'num', p, {step: 1})),
+  numeric: ['errSeed'],
+  varyDefaults: {zLo: 5, zHi: 30, ions: false},
+  varyControls: o => ctl('vt', 'zLo', 'Elements from Z', 'num', o, {step: 1, min: 1}) + ctl('vt', 'zHi', 'to Z', 'num', o, {step: 1, min: 1}) + ctl('vt', 'ions', 'Common ions too', 'chk', o),
+  vary: (base, o, r, n) => { const lo = Math.max(1, Math.min(o.zLo, o.zHi)), hi = Math.min(56, Math.max(o.zLo, o.zHi)); const ION = {3: 1, 4: 2, 7: -3, 8: -2, 9: -1, 11: 1, 12: 2, 13: 3, 15: -3, 16: -2, 17: -1, 19: 1, 20: 2, 26: 3, 29: 2, 30: 2, 25: 2, 27: 2, 28: 2, 24: 3, 35: -1, 47: 1};
+    const zs = CF.shuffle(r, Array.from({length: hi - lo + 1}, (_, i) => lo + i)); return Array.from({length: n}, (_, i) => { const Z = zs[i % zs.length]; const q = o.ions && ION[Z] && r() < 0.5 ? ION[Z] : 0; return {...base, list: '', el: E.SYM[Z] + (q ? (Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '-') : ''), errSeed: Math.floor(r() * 1000)}; }); },
+  fileName: p => 'orbitals-' + (p.list ? 'set' : String(p.el).replace(/[^A-Za-z0-9]/g, '')),
+  test: {boxesOf, plant, species}
+});
+})();
+
+/* Emission and absorption line spectra, with reference spectra and an unknown to identify. */
+(function () {
+'use strict';
+const {f, text, ctl, fs: FS, tw} = CF;
+// visible lines (nm) from standard tables
+const LINES = {
+  H: ['hydrogen', [410.2, 434.0, 486.1, 656.3]],
+  He: ['helium', [447.1, 471.3, 492.2, 501.6, 587.6, 667.8, 706.5]],
+  Li: ['lithium', [460.3, 610.4, 670.8]],
+  Na: ['sodium', [568.8, 589.0, 589.6]],
+  Hg: ['mercury', [404.7, 435.8, 546.1, 577.0, 579.1]],
+  Ne: ['neon', [540.1, 585.2, 588.2, 594.5, 597.6, 603.0, 607.4, 614.3, 616.4, 621.7, 626.6, 633.4, 638.3, 640.2, 650.7, 659.9, 692.9, 703.2]],
+  Cd: ['cadmium', [467.8, 480.0, 508.6, 643.8]]};
+const BALMER = {656.3: 3, 486.1: 4, 434.0: 5, 410.2: 6};
+// wavelength (nm) to an sRGB color (after Dan Bruton's approximation)
+function wlColor(w) { let r = 0, g = 0, b = 0;
+  if (w < 440) { r = -(w - 440) / 60; b = 1; } else if (w < 490) { g = (w - 440) / 50; b = 1; } else if (w < 510) { g = 1; b = -(w - 510) / 20; } else if (w < 580) { r = (w - 510) / 70; g = 1; } else if (w < 645) { r = 1; g = -(w - 645) / 65; } else r = 1;
+  const k = w < 420 ? 0.3 + 0.7 * (w - 380) / 40 : w > 700 ? 0.3 + 0.7 * (780 - w) / 80 : 1; const c = x => Math.round(255 * Math.pow(Math.max(0, x * Math.max(0, k)), 0.8)).toString(16).padStart(2, '0');
+  return '#' + c(r) + c(g) + c(b); }
+const els = s => String(s || '').split(/[,\s]+/).map(t => t.trim()).filter(t => LINES[t]);
+function linespecRender(p, S, W, H, cm) {
+  const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.6; const lo = +p.lo || 400, hi = +p.hi || 700; const col = S.mode === 'color';
+  const refs = els(p.refs); const unk = els(p.unknown); const rows = refs.map(e => ({lab: p.names === 'symbol' ? e : p.names === 'letters' ? '' : LINES[e][0][0].toUpperCase() + LINES[e][0].slice(1), lines: LINES[e][1], e}));
+  if (p.names === 'letters') rows.forEach((r2, i) => { r2.lab = String.fromCharCode(65 + i); });
+  if (unk.length) rows.push({lab: p.unkLabel || 'Unknown', lines: [...new Set(unk.flatMap(e => LINES[e][1]))].sort((a, b) => a - b), unk: true});
+  if (!rows.length) rows.push({lab: 'Hydrogen', lines: LINES.H[1], e: 'H'});
+  const rainbow = p.rainbow && col; const nR = rows.length + (rainbow ? 0.6 : 0);
+  const labW = Math.max(...rows.map(r2 => tw(r2.lab, fs, true))) + fs * 0.8; const L = labW + fs * 0.4, R = fs * 1.2, pw = W - L - R;
+  const axisH = fs * 3.4; const avail = H - top - axisH; const rowH = Math.min(avail / nR, fs * 5.5); const sh = rowH * 0.72; const yStart = top + (avail - rowH * nR) / 2;
+  const X = w => L + (w - lo) / (hi - lo) * pw; const uid = 'ls' + Math.round(W + H * 7);
+  let defs = `<defs><linearGradient id="${uid}g" x1="0" x2="1" y1="0" y2="0">`; for (let w = lo; w <= hi + 0.1; w += (hi - lo) / 24) defs += `<stop offset="${f((w - lo) / (hi - lo), 4)}" stop-color="${col ? wlColor(w) : '#bbb'}"/>`; defs += '</linearGradient></defs>';
+  let svg = defs + (title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : '');
+  const lwL = Math.max(1.4, pw / 260) * (p.lineW || 1); let y = yStart;
+  if (rainbow) { const h2 = rowH * 0.45; svg += `<rect x="${f(L)}" y="${f(y)}" width="${f(pw)}" height="${f(h2)}" fill="url(#${uid}g)" stroke="#000" stroke-width="${f(S.lw * 0.6)}"/>`; y += rowH * 0.6; }
+  rows.forEach((r2, i) => { const y0 = y + (rowH - sh) / 2; const abs = p.kind === 'absorption' || (p.kind === 'pair' && r2.unk);
+    let g = abs ? `<rect x="${f(L)}" y="${f(y0)}" width="${f(pw)}" height="${f(sh)}" fill="${col ? `url(#${uid}g)` : '#e2e2e2'}"/>` : `<rect x="${f(L)}" y="${f(y0)}" width="${f(pw)}" height="${f(sh)}" fill="${col ? '#000' : '#fff'}"/>`;
+    r2.lines.forEach(w => { if (w < lo || w > hi) return; const c = abs ? '#000' : col ? wlColor(w) : '#000'; g += `<line x1="${f(X(w))}" y1="${f(y0)}" x2="${f(X(w))}" y2="${f(y0 + sh)}" stroke="${c}" stroke-width="${f(lwL)}"/>`; });
+    g += `<rect x="${f(L)}" y="${f(y0)}" width="${f(pw)}" height="${f(sh)}" fill="none" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>`;
+    if (p.wl && rows.length === 1) r2.lines.forEach(w => { if (w >= lo && w <= hi) g += text(X(w), y0 - fs * 0.35, w.toFixed(1), {fs: fs * 0.75, a: 'middle', rot: 0}); });
+    g += text(L - fs * 0.5, y0 + sh / 2 + fs * 0.35, r2.lab, {fs, a: 'end', b: !!r2.unk, id: 'lab' + i});
+    svg += g; y += rowH; });
+  // wavelength axis
+  const yA = top + avail; const nt = CF.nice(lo, hi, Math.max(3, Math.floor(pw / (fs * 4.5)))); svg += `<line x1="${f(L)}" y1="${f(yA)}" x2="${f(L + pw)}" y2="${f(yA)}" stroke="#000" stroke-width="${f(S.lw)}"/>`;
+  nt.t.forEach(v => { if (v < lo - 1e-9 || v > hi + 1e-9) return; svg += `<line x1="${f(X(v))}" y1="${f(yA)}" x2="${f(X(v))}" y2="${f(yA + fs * 0.45)}" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>` + text(X(v), yA + fs * 1.5, String(v), {fs: fs * 0.92, a: 'middle'}); });
+  svg += text(L + pw / 2, H - fs * 0.6, cm.xl || 'Wavelength (nm)', {fs, a: 'middle', id: 'xlabel'});
+  const facts = [];
+  rows.forEach(r2 => { if (!r2.unk) facts.push(`${r2.lab}${r2.e && p.names === 'letters' ? ' (' + LINES[r2.e][0] + ')' : ''}: lines at ${r2.lines.filter(w => w >= lo && w <= hi).map(w => w.toFixed(1)).join(', ')} nm`); });
+  if (unk.length) facts.unshift(`${p.unkLabel || 'Unknown'} contains ${unk.map(e => LINES[e][0]).join(' and ')}`);
+  if (refs.length === 1 && refs[0] === 'H' && !unk.length) facts.push('Balmer series: ' + LINES.H[1].map(w => `${w.toFixed(1)} nm is n = ${BALMER[w]} → 2`).join('; '));
+  const one = rows[0].lines[0]; if (rows.length === 1) facts.push(`Photon energy of the ${one} nm line: ${CF.sci(6.626e-34 * 2.998e8 / (one * 1e-9), 2)} J`);
+  facts.push(p.kind === 'absorption' ? 'Absorption: dark lines where atoms absorb photons that match the energy gaps between levels' : 'Emission: bright lines from electrons dropping to lower energy levels; each element has its own pattern');
+  return {body: svg, facts, key: facts[0]};
+}
+CF.register({
+  render: linespecRender, id: 'linespec', label: 'Line spectra', group: 'Atoms',
+  defaults: {refs: 'H, He, Na, Hg', unknown: 'H, Na', unkLabel: 'Unknown', kind: 'emission', names: 'name', rainbow: false, wl: true, lo: 400, hi: 700, lineW: 1},
+  note: 'Elements: H, He, Li, Na, Hg, Ne, Cd (visible lines from standard tables). The unknown is the sum of the elements you list, for "which elements are in the unknown" questions. In grayscale and black and white, emission lines print black on white.',
+  controls: p => FS('Spectra', ctl('fig', 'refs', 'Reference elements (H, He, Li, Na, Hg, Ne, Cd)', 'text', p, {wide: true}) + ctl('fig', 'unknown', 'Unknown contains (blank = no unknown)', 'text', p, {wide: true}) + ctl('fig', 'unkLabel', 'Unknown label', 'text', p)
+      + ctl('fig', 'kind', 'Type', 'sel', p, {opts: [['emission', 'Emission (bright lines)'], ['absorption', 'Absorption (dark lines)'], ['pair', 'Emission references, absorption unknown']]}))
+    + FS('Labels and scale', ctl('fig', 'names', 'Row labels', 'sel', p, {opts: [['name', 'Element names'], ['symbol', 'Symbols'], ['letters', 'Letters (identity in the key)']]}) + ctl('fig', 'rainbow', 'Continuous spectrum strip on top (color)', 'chk', p) + ctl('fig', 'wl', 'Label each line (single spectrum)', 'chk', p)
+      + ctl('fig', 'lo', 'From (nm)', 'num', p, {step: 10, min: 350}) + ctl('fig', 'hi', 'To (nm)', 'num', p, {step: 10, max: 800}) + ctl('fig', 'lineW', 'Line width (× auto)', 'num', p, {step: 0.25, min: 0.25})),
+  numeric: ['lo', 'hi'],
+  varyDefaults: {vUnk: true},
+  varyControls: o => ctl('vt', 'vUnk', 'Different unknown on each form', 'chk', o),
+  vary: (base, o, r, n) => { const pool = els(base.refs).length >= 2 ? els(base.refs) : ['H', 'He', 'Na', 'Hg']; return Array.from({length: n}, () => { if (!o.vUnk) return {...base}; const k = 1 + (r() < 0.6 && pool.length > 2 ? 1 : 0); return {...base, unknown: CF.shuffle(r, pool).slice(0, k).join(', ')}; }); },
+  fileName: () => 'line-spectra',
+  test: {LINES, wlColor}
+});
+})();
+
+/* Potential energy vs internuclear distance (Morse curves from bond enthalpy, bond length and force constant). */
+(function () {
+'use strict';
+const {f, text, ctl, fs: FS} = CF;
+// bond enthalpy kJ/mol, bond length pm, force constant N/m
+const BONDS = {H2: [436, 74, 575], HF: [567, 92, 966], HCl: [431, 127, 516], HBr: [366, 141, 412], HI: [298, 161, 314], F2: [158, 142, 470], Cl2: [242, 199, 323], Br2: [193, 228, 246], I2: [151, 267, 172], N2: [945, 110, 2295], O2: [498, 121, 1177]};
+const NA = 6.022e23;
+const aOf = (De, k) => Math.sqrt(k / (2 * De * 1000 / NA)) * 1e-12; // per pm
+const V = (r, De, re, a) => { const e = Math.exp(-a * (r - re)); return De * ((1 - e) * (1 - e) - 1); };
+const mols = p => { const L = String(p.list || '').split(/[,\s]+/).filter(k => BONDS[k]); return L.length ? L : [p.mol in BONDS ? p.mol : 'H2']; };
+function bondRender(p, S, W, H, cm) {
+  const ks = mols(p); const D = ks.map(k => { const [De, re, kk] = BONDS[k]; return {k, De, re, a: aOf(De, kk)}; });
+  const Dmax = Math.max(...D.map(d => d.De)), rmax = Math.max(+p.rmax || 0, CF.niceCeil(Math.max(...D.map(d => d.re + 3.6 / d.a))));
+  const y0 = -CF.niceCeil(Dmax * 1.12), y1 = CF.niceCeil(Dmax * (p.cartoons ? 0.75 : 0.55));
+  const num = p.numbers; const lettered = p.labels === 'letters';
+  const fr = CF.frame(S, W, H, {x0: 0, x1: rmax, y0, y1, noXl: !num, noYl: !num, yw: num ? 4.6 : 2.6, xl: cm.xl || 'Internuclear distance (pm)', yl: cm.yl || 'Potential energy (kJ/mol)',
+    title: CF.titleOf(cm, ks.length === 1 && !lettered ? `Potential energy of ${ks[0]}` : 'Potential energy vs internuclear distance')});
+  const {X, Y} = fr; const fs = S.fs; let body = '';
+  body += `<line x1="${f(fr.L)}" y1="${f(Y(0))}" x2="${f(fr.L + fr.pw)}" y2="${f(Y(0))}" stroke="#000" stroke-width="${f(S.lw * 0.7)}" stroke-dasharray="4 3"/>`;
+  const legend = [];
+  D.forEach((d, i) => { const sr = CF.series(S, i, S.curve); let path = '', started = false;
+    for (let j = 0; j <= 600; j++) { const r = rmax * j / 600; if (r <= 0) continue; const v = V(r, d.De, d.re, d.a); if (v > y1) { started = false; continue; } path += (started ? 'L' : 'M') + f(X(r)) + ',' + f(Y(v)); started = true; }
+    body += `<path d="${path}" fill="none" stroke="${sr.c}" stroke-width="${f(S.lw * 1.5)}"${sr.dash ? ` stroke-dasharray="${sr.dash}"` : ''} stroke-linejoin="round"/>`;
+    const name = lettered ? String.fromCharCode(65 + i) : d.k; legend.push({name, c: sr.c, dash: sr.dash});
+    if (p.marks) { const xm = X(d.re), ym = Y(-d.De);
+      body += `<line x1="${f(xm)}" y1="${f(ym)}" x2="${f(xm)}" y2="${f(Y(y0))}" stroke="${sr.c}" stroke-width="${f(S.lw * 0.7)}" stroke-dasharray="3 3"/>`;
+      body += `<circle cx="${f(xm)}" cy="${f(ym)}" r="${f(S.lw * 1.8)}" fill="${sr.c}"/>`;
+      if (ks.length === 1) { const xa = fr.L + fr.pw * 0.94, ac = S.mode === 'color' ? S.acc : '#000';
+        body += `<line x1="${f(xm)}" y1="${f(ym)}" x2="${f(xa + fs * 0.4)}" y2="${f(ym)}" stroke="${ac}" stroke-width="${f(S.lw * 0.6)}" stroke-dasharray="2 3"/>` + CF.arrow(xa, Y(0), xa, ym, {both: true, w: S.lw * 0.8, hl: fs * 0.55, c: ac});
+        body += text(xa - fs * 0.5, (Y(0) + ym) / 2 + fs * 0.35, num ? [`Bond energy`, `${d.De} kJ/mol`] : 'Bond energy', {fs: fs * 0.9, a: 'end', id: 'be', halo: true});
+        body += text(xm + fs * 0.4, Y(y0) - fs * 0.6, num ? `Bond length ${d.re} pm` : 'Bond length', {fs: fs * 0.9, id: 'bl', halo: true}); } } });
+  if (p.cartoons && D.length) { const d = D[0]; const ppp = fr.pw / rmax; const rad0 = d.re / 2 * ppp * 1.12; const sc = Math.min(1, fs * 1.1 / rad0); const rad = rad0 * sc; const col = S.mode === 'color' ? '#9ec5ea' : '#ddd';
+    let lo = d.re * 0.2, hi = d.re; for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (V(m, d.De, d.re, d.a) > y1 * 0.45) lo = m; else hi = m; }
+    [[hi, 'close'], [d.re, 'eq'], [Math.min(rmax * 0.85, d.re + 3.2 / d.a), 'far']].forEach(([r, id]) => { const v = Math.min(V(r, d.De, d.re, d.a), y1); const cx = X(r) + (id === 'close' ? rad * 1.6 : 0), cy = Math.max(fr.T + rad + 2, Y(v) - rad - fs * (id === 'eq' ? 0.9 : 0.7));
+      const half = r / 2 * ppp * sc; let g = '';
+      [-1, 1].forEach(z => { g += `<circle cx="${f(cx + z * half)}" cy="${f(cy)}" r="${f(rad)}" fill="${col}" fill-opacity="0.75" stroke="#000" stroke-width="${f(S.lw * 0.7)}"/>`; g += `<circle cx="${f(cx + z * half)}" cy="${f(cy)}" r="${f(Math.max(1.2, rad * 0.12))}" fill="#000"/>`; });
+      body += `<g data-lid="atoms-${id}"${CF.off['atoms-' + id] ? ` transform="translate(${f(CF.off['atoms-' + id][0])} ${f(CF.off['atoms-' + id][1])})"` : ''}>${g}</g>`; }); }
+  if (p.regions && D.length) { const d = D[0]; body += text(X(d.re * 0.55), Y(y1 * 0.5), 'Repulsion', {fs: fs * 0.85, a: 'end', c: S.mute, id: 'rep'}) + text(X(Math.min(rmax * 0.6, d.re + 1.7 / d.a)), Y(-d.De * 0.8), 'Attraction', {fs: fs * 0.85, a: 'middle', c: S.mute, id: 'att'}); }
+  if (D.length > 1) body += CF.legend(S, fr, legend, 'br', 'legend');
+  const facts = D.map((d, i) => `${lettered ? String.fromCharCode(65 + i) + ' is ' : ''}${d.k}: bond energy ${d.De} kJ/mol, bond length ${d.re} pm`);
+  if (D.length > 1) { const s = [...D].sort((a, b) => b.De - a.De); facts.push(`Strongest bond (deepest well): ${s[0].k}; longest bond: ${[...D].sort((a, b) => b.re - a.re)[0].k}`); }
+  facts.push('At the minimum, attraction and repulsion balance; energy must be added equal to the well depth to separate the atoms');
+  return {body: fr.under + body + fr.over, facts, key: facts.slice(0, D.length).join('; ')};
+}
+CF.register({
+  render: bondRender, id: 'bondpe', label: 'Bond energy curve', group: 'Graphs',
+  defaults: {mol: 'H2', list: '', numbers: true, marks: true, cartoons: true, regions: false, labels: 'formula', rmax: 0},
+  note: 'Curves are Morse potentials built from the bond enthalpy, bond length and vibrational force constant of each molecule. Several molecules: type H2, Cl2, HCl and so on. Letters hide the identities for "which curve is which" questions.',
+  controls: p => FS('Molecules', ctl('fig', 'mol', 'Molecule', 'sel', p, {opts: Object.keys(BONDS).map(k => [k, k])}) + ctl('fig', 'list', 'Or several (H2, Cl2, HCl...)', 'text', p, {wide: true}) + ctl('fig', 'labels', 'Curve names', 'sel', p, {opts: [['formula', 'Formulas'], ['letters', 'Letters (identity in the key)']]}) + ctl('fig', 'rmax', 'Distance axis to (pm, 0 = auto)', 'num', p, {step: 50, min: 0}))
+    + FS('Annotations', ctl('fig', 'marks', 'Mark bond length and bond energy', 'chk', p) + ctl('fig', 'cartoons', 'Draw the atoms at three distances', 'chk', p) + ctl('fig', 'regions', 'Label repulsion and attraction', 'chk', p) + ctl('fig', 'numbers', 'Numbers on axes and labels', 'chk', p)),
+  numeric: ['rmax'],
+  varyDefaults: {vMol: true},
+  varyControls: o => ctl('vt', 'vMol', 'Different molecules on each form', 'chk', o),
+  vary: (base, o, r, n) => Array.from({length: n}, () => { if (!o.vMol) return {...base}; const keys = CF.shuffle(r, Object.keys(BONDS)); const cnt = mols(base).length; return cnt > 1 ? {...base, list: keys.slice(0, cnt).join(', ')} : {...base, list: '', mol: keys[0]}; }),
+  fileName: p => 'bond-energy-' + (p.list ? 'set' : p.mol),
+  test: {BONDS, V, aOf}
+});
+})();
+
+/* Paper and thin-layer chromatography plates with spots, baseline, solvent front, ruler and Rf values. */
+(function () {
+'use strict';
+const {f, text, ctl, fs: FS} = CF;
+const NAMED = {red: '#d62728', blue: '#1f4fa3', yellow: '#e8b800', green: '#2e8b57', orange: '#ef7d00', purple: '#8e44ad', violet: '#8e44ad', pink: '#e75480', brown: '#8b5a2b', black: '#222'};
+const SPOT = ['#d62728', '#1f4fa3', '#e0a000', '#2e8b57', '#8e44ad', '#e07b00', '#00838f', '#c2185b'];
+function parseLanes(s) { return String(s || '').split(';').map(t => t.trim()).filter(Boolean).map(t => { const i = t.indexOf(':'); const lab = i < 0 ? '' : t.slice(0, i).trim(); const rf = (i < 0 ? t : t.slice(i + 1)).split(',').map(x => parseFloat(x)).filter(x => isFinite(x) && x > 0 && x < 1); return {lab, rf}; }); }
+function chromaRender(p, S, W, H, cm) {
+  const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.6; const lanes = parseLanes(p.lanes); if (!lanes.length) lanes.push({lab: 'A', rf: [0.5]});
+  const front = Math.max(2, +p.front || 8), base = 1.5, plateH = base + front + 1.0; const laneW = 2.0, plateW = lanes.length * laneW + 0.6;
+  const capH = fs * 2.2, rulerW = p.ruler ? (p.chamber ? 2.8 : 2.2) : 0, sideW = p.labelLines ? 5.2 : 0.6;
+  const k = Math.min((H - top - capH - fs * 0.6) / (plateH + (p.chamber ? 1.0 : 0)), (W - fs) / (plateW + rulerW + sideW + 0.4));
+  const totalW = (plateW + rulerW + sideW) * k; const x0 = (W - totalW) / 2 + rulerW * k, yBot = H - capH - (p.chamber ? 0.6 * k : 0);
+  const Xc = c => x0 + c * k, Yc = c => yBot - c * k; const col = S.mode === 'color'; const lw = Math.max(0.8, S.lw);
+  let svg = title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : '';
+  // the same Rf in different lanes is the same substance, so it gets the same color
+  const allRf = [...new Set(lanes.flatMap(l => l.rf.map(v => v.toFixed(2))))].sort(); const cmap = {}; lanes.forEach(l => { const nm = NAMED[l.lab.toLowerCase().replace(/ dye$/, '')]; if (nm && l.rf.length === 1) cmap[l.rf[0].toFixed(2)] = nm; });
+  let pi = 0; allRf.forEach(v => { if (!cmap[v]) { while (Object.values(cmap).includes(SPOT[pi % SPOT.length]) && pi < 16) pi++; cmap[v] = SPOT[pi++ % SPOT.length]; } }); const colOf = v => col ? cmap[v.toFixed(2)] : '#555';
+  if (p.chamber) { const sol = 0.8; const bx0 = Xc(-0.5), bx1 = Xc(plateW + 0.5), byT = Yc(plateH + 0.6), byB = yBot + 0.4 * k;
+    svg += `<rect x="${f(bx0)}" y="${f(Yc(sol))}" width="${f(bx1 - bx0)}" height="${f(byB - Yc(sol))}" fill="${col ? '#dcebfa' : '#eee'}"/>`;
+    svg += `<path d="M${f(bx0)},${f(byT)} V${f(byB)} H${f(bx1)} V${f(byT)}" fill="none" stroke="#000" stroke-width="${f(lw * 1.3)}"/><rect x="${f(bx0 - k * 0.2)}" y="${f(byT - k * 0.3)}" width="${f(bx1 - bx0 + k * 0.4)}" height="${f(k * 0.3)}" fill="#fff" stroke="#000" stroke-width="${f(lw)}"/>`; }
+  const paper = p.medium === 'paper'; svg += `<rect x="${f(Xc(0))}" y="${f(Yc(plateH))}" width="${f(plateW * k)}" height="${f(plateH * k)}" fill="${paper ? '#fff' : col ? '#f1f1ea' : '#f4f4f4'}" stroke="#000" stroke-width="${f(lw)}"/>`;
+  if (p.chamber) svg += `<rect x="${f(Xc(0))}" y="${f(Yc(base + front))}" width="${f(plateW * k)}" height="${f((base + front) * k)}" fill="${col ? '#cfe3f7' : '#e6e6e6'}" fill-opacity="0.35"/>`;
+  // baseline in pencil and the solvent front
+  svg += `<line x1="${f(Xc(0))}" y1="${f(Yc(base))}" x2="${f(Xc(plateW))}" y2="${f(Yc(base))}" stroke="#666" stroke-width="${f(lw * 0.8)}"/>`;
+  if (p.showFront) svg += `<line x1="${f(Xc(0))}" y1="${f(Yc(base + front))}" x2="${f(Xc(plateW))}" y2="${f(Yc(base + front))}" stroke="${col ? '#1f4fa3' : '#000'}" stroke-width="${f(lw * 0.9)}" stroke-dasharray="5 3"/>`;
+  const facts = [];
+  lanes.forEach((l, i) => { const cx = Xc(0.3 + laneW * (i + 0.5)); svg += `<circle cx="${f(cx)}" cy="${f(Yc(base))}" r="${f(Math.max(1.2, k * 0.06))}" fill="#666"/>`;
+    const dists = l.rf.map(v => Math.round(v * front * 10) / 10);
+    dists.forEach((d, j) => { const v = l.rf[j]; const cy = Yc(base + d); const rx = k * 0.32, ry = k * 0.22; const c = colOf(v);
+      svg += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${c}" fill-opacity="${col ? 0.85 : 0.6}" stroke="${col ? c : '#000'}" stroke-width="${f(lw * 0.6)}"/>`;
+      if (p.showRf) svg += text(cx + rx + fs * 0.25, cy + fs * 0.3, (d / front).toFixed(2), {fs: fs * 0.75, halo: true, id: `rf${i}-${j}`}); });
+    svg += text(cx, yBot + (p.chamber ? 0.4 * k : 0) + fs * 1.4, l.lab, {fs: Math.min(fs, laneW * k * 0.95 / Math.max(1, l.lab.length * 0.6)), a: 'middle', b: true, id: 'lane' + i, rich: 'auto'});
+    facts.push(`${l.lab || 'Lane ' + (i + 1)}: ${dists.map(d => `spot at ${d.toFixed(1)} cm, Rf = ${(d / front).toFixed(2)}`).join('; ')}`); });
+  if (p.labelLines) { const lx = Xc(plateW) + fs * 0.5; svg += text(lx, Yc(base) + fs * 0.35, 'Baseline', {fs: fs * 0.85, id: 'tbase'}); if (p.showFront) svg += text(lx, Yc(base + front) + fs * 0.35, 'Solvent front', {fs: fs * 0.85, id: 'tfront'}); }
+  if (p.ruler) { const rx = Xc(0) - k * (p.chamber ? 2.5 : 1.9), rw = k * 1.2; const n = Math.ceil(front + 0.5);
+    svg += `<rect x="${f(rx)}" y="${f(Yc(base + n + 0.3))}" width="${f(rw)}" height="${f((n + 0.6) * k)}" fill="${col ? '#fbf3d5' : '#fff'}" stroke="#000" stroke-width="${f(lw * 0.8)}"/>`;
+    for (let mm = 0; mm <= n * 10; mm++) { const yy = Yc(base + mm / 10); const len = mm % 10 === 0 ? rw * 0.5 : mm % 5 === 0 ? rw * 0.35 : rw * 0.2; if (k / 10 < 1.6 && mm % 5) continue;
+      svg += `<line x1="${f(rx + rw)}" y1="${f(yy)}" x2="${f(rx + rw - len)}" y2="${f(yy)}" stroke="#000" stroke-width="${f(mm % 10 ? lw * 0.5 : lw * 0.8)}"/>`;
+      if (mm % 10 === 0) svg += text(rx + rw * 0.28, yy + fs * 0.3, String(mm / 10), {fs: Math.min(fs * 0.8, k * 0.45), a: 'middle'}); }
+    svg += text(rx + rw / 2, Yc(base - 0.3) + fs * 1.0, 'cm', {fs: fs * 0.8, a: 'middle'}); }
+  facts.unshift(`Solvent front: ${front.toFixed(1)} cm above the baseline. Rf = distance traveled by the spot ÷ distance traveled by the solvent`);
+  // which lanes contain which single-spot standards
+  const singles = lanes.filter(l => l.rf.length === 1 && l.lab); lanes.filter(l => l.rf.length > 1 || !singles.includes(l)).forEach(l => { if (singles.includes(l)) return; const has = singles.filter(s => l.rf.some(v => Math.abs(v - s.rf[0]) < 0.005)).map(s => s.lab); const other = l.rf.filter(v => !singles.some(s => Math.abs(v - s.rf[0]) < 0.005)).length;
+    if (singles.length) facts.push(`${l.lab || 'Mixture'} contains ${has.length ? has.join(' and ') : 'none of the standards'}${other ? ` plus ${other} other substance${other > 1 ? 's' : ''}` : ''}`); });
+  facts.push(`The spot with the largest Rf is attracted least to the ${paper ? 'paper' : 'polar plate'} and most to the solvent`);
+  return {body: svg, facts, key: facts.slice(1).join('; ')};
+}
+CF.register({
+  render: chromaRender, id: 'chroma', label: 'Chromatography', group: 'Lab setups',
+  defaults: {lanes: 'Red: 0.72; Blue: 0.35; Yellow: 0.55; Mix: 0.35, 0.72', medium: 'paper', front: 8, ruler: true, showFront: true, labelLines: true, showRf: false, chamber: false},
+  note: 'Type lanes as label: Rf, Rf separated by semicolons, for example "Red: 0.72; Mix: 0.35, 0.72". Spots are placed to the nearest 0.1 cm so students can measure them with the ruler. Spots with the same Rf get the same color.',
+  controls: p => FS('Plate', ctl('fig', 'lanes', 'Lanes (label: Rf values; ...)', 'text', p, {wide: true}) + ctl('fig', 'medium', 'Type', 'sel', p, {opts: [['paper', 'Paper chromatography'], ['tlc', 'Thin-layer chromatography (TLC)']]}) + ctl('fig', 'front', 'Solvent front (cm above baseline)', 'num', p, {step: 0.5, min: 2}))
+    + FS('Labels', ctl('fig', 'ruler', 'Ruler beside the plate', 'chk', p) + ctl('fig', 'showFront', 'Solvent front line', 'chk', p) + ctl('fig', 'labelLines', 'Name the baseline and solvent front', 'chk', p) + ctl('fig', 'showRf', 'Rf next to each spot (answer key)', 'chk', p) + ctl('fig', 'chamber', 'In a developing chamber', 'chk', p)),
+  numeric: ['front'],
+  varyDefaults: {vRf: true},
+  varyControls: o => ctl('vt', 'vRf', 'New Rf values on each form', 'chk', o),
+  vary: (base, o, r, n) => Array.from({length: n}, () => { if (!o.vRf) return {...base}; const L = parseLanes(base.lanes); const vals = [...new Set(L.flatMap(l => l.rf.map(v => v.toFixed(2))))];
+    const pool = CF.shuffle(r, [0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]); const fr = 6 + Math.floor(r() * 5); const map = {}; let used = [];
+    vals.forEach(v => { const nv = pool.find(x => used.every(u => Math.abs(u - x) >= 0.1)) || pool.find(x => !used.includes(x)); used.push(nv); map[v] = nv; });
+    return {...base, front: fr, lanes: L.map(l => `${l.lab}: ${l.rf.map(v => map[v.toFixed(2)]).join(', ')}`).join('; ')}; }),
+  fileName: () => 'chromatography',
+  test: {parseLanes}
+});
+})();
+
+/* Radioactive decay and half-life graphs. */
+(function () {
+'use strict';
+const {f, text, ctl, fs: FS} = CF;
+const ISO = {c14: ['Carbon-14', 5730, 'years'], h3: ['Hydrogen-3 (tritium)', 12.3, 'years'], co60: ['Cobalt-60', 5.27, 'years'], sr90: ['Strontium-90', 28.8, 'years'], cs137: ['Cesium-137', 30.2, 'years'], ra226: ['Radium-226', 1600, 'years'], am241: ['Americium-241', 432, 'years'],
+  i131: ['Iodine-131', 8.02, 'days'], p32: ['Phosphorus-32', 14.3, 'days'], rn222: ['Radon-222', 3.82, 'days'], tc99m: ['Technetium-99m', 6.01, 'hours'], custom: ['Custom', null, null]};
+const amount = (A0, th, t) => A0 * Math.pow(0.5, t / th);
+function decayRender(p, S, W, H, cm) {
+  const I = ISO[p.iso] || ISO.custom; const th = p.iso === 'custom' || !I[1] ? +p.half || 10 : I[1]; const unit = p.iso === 'custom' || !I[2] ? p.unit || 'days' : I[2]; const name = p.iso === 'custom' ? (p.name || 'a radioactive isotope') : I[0];
+  const nh = Math.max(1, Math.min(10, +p.nHalf || 5)); const A0 = +p.A0 || 100; const t1 = th * nh; const ln = p.plot === 'ln';
+  const yq = {pct: ['Percent remaining', '%'], mass: ['Mass remaining (g)', 'g'], atoms: ['Number of nuclei', ''], activity: ['Activity (counts per minute)', 'cpm']}[p.qty] || ['Amount', ''];
+  const y1 = ln ? Math.log(A0) * 1.1 : A0 * 1.08, y0 = ln ? Math.min(0, Math.log(amount(A0, th, t1)) - 0.3) : 0;
+  const xt = []; for (let k = 0; k <= nh; k++) xt.push({v: k * th, l: String(+(k * th).toPrecision(4))});
+  const fr = CF.frame(S, W, H, {x0: 0, x1: t1 * 1.03, y0, y1, xt: p.tickHalf ? xt : null, noXl: !p.numbers, noYl: !p.numbers, yw: p.numbers ? 4.8 : 2.6,
+    xl: cm.xl || `Time (${unit})`, yl: cm.yl || (ln ? `ln(${yq[0].replace(/ \(.*\)/, '').toLowerCase()})` : yq[0]), title: CF.titleOf(cm, `Decay of ${p.hideName ? 'a radioactive isotope' : p.iso === 'custom' ? name : name[0].toLowerCase() + name.slice(1)}`)});
+  const {X, Y} = fr; const fs = S.fs; let body = ''; const yv = t => ln ? Math.log(amount(A0, th, t)) : amount(A0, th, t);
+  let path = ''; for (let i = 0; i <= 300; i++) { const t = t1 * i / 300; path += (i ? 'L' : 'M') + f(X(t)) + ',' + f(Y(yv(t))); }
+  if (p.points) { for (let k = 0; k <= nh * 2; k++) { const t = th * k / 2; const sc = p.scatter ? 1 + (CF.rng(k + 3)() - 0.5) * 0.06 : 1; body += `<circle cx="${f(X(t))}" cy="${f(Y(ln ? Math.log(amount(A0, th, t) * sc) : amount(A0, th, t) * sc))}" r="${f(fs * 0.28)}" fill="${S.curve}"/>`; } }
+  if (p.curve) body += `<path d="${path}" fill="none" stroke="${S.curve}" stroke-width="${f(S.lw * 1.5)}"/>`;
+  if (p.marks && !ln) { const ac = S.mode === 'color' ? S.acc : '#000'; for (let k = 1; k <= Math.min(nh, p.markN || 3); k++) { const t = k * th, v = amount(A0, th, t);
+    body += `<path d="M${f(X(0))},${f(Y(v))} H${f(X(t))} V${f(Y(y0))}" fill="none" stroke="${ac}" stroke-width="${f(S.lw * 0.7)}" stroke-dasharray="4 3"/>`;
+    if (p.markLab) body += text(X(t) + fs * 0.3, Y(v) - fs * 0.4, `${k === 1 ? '' : k}t½`.replace(/^1t/, 't'), {fs: fs * 0.85, c: ac, id: 'm' + k, halo: true}); } }
+  const facts = [`${name}: half-life ${th} ${unit}; k = ln 2 ÷ t½ = ${CF.sci(Math.LN2 / th, 3)} ${unit.replace(/s$/, '')}⁻¹`];
+  for (let k = 1; k <= Math.min(nh, 4); k++) facts.push(`After ${k} half-li${k > 1 ? 'ves' : 'fe'} (${+(k * th).toPrecision(4)} ${unit}): ${+amount(A0, th, k * th).toPrecision(3)}${yq[1] === '%' ? '%' : yq[1] ? ' ' + yq[1] : ''} remain${yq[1] === '%' ? '' : ` (${+(100 / 2 ** k).toPrecision(3)}%)`}`);
+  if (ln) facts.push(`ln plot: straight line, slope = −k = ${CF.sci(-Math.LN2 / th, 3)}`);
+  return {body: fr.under + body + fr.over, facts, key: facts[0]};
+}
+CF.register({
+  render: decayRender, id: 'decay', label: 'Half-life and decay', group: 'Graphs',
+  defaults: {iso: 'i131', half: 10, unit: 'days', name: '', A0: 100, qty: 'pct', nHalf: 5, plot: 'amount', curve: true, points: false, scatter: false, marks: true, markN: 3, markLab: true, tickHalf: true, numbers: true, hideName: false},
+  note: 'Radioactive decay is first order: the amount halves every half-life. Pick an isotope or set a custom half-life. The ln plot is a straight line with slope −k.',
+  controls: p => FS('Isotope', ctl('fig', 'iso', 'Isotope', 'sel', p, {opts: Object.entries(ISO).map(([k, v]) => [k, v[1] ? `${v[0]}, ${v[1]} ${v[2]}` : 'Custom half-life'])}) + (p.iso === 'custom' ? ctl('fig', 'half', 'Half-life', 'num', p, {step: 'any', min: 0}) + ctl('fig', 'unit', 'Time unit', 'sel', p, {opts: ['seconds', 'minutes', 'hours', 'days', 'years'].map(u => [u, u])}) + ctl('fig', 'name', 'Isotope name', 'text', p) : '')
+      + ctl('fig', 'qty', 'y axis', 'sel', p, {opts: [['pct', 'Percent remaining'], ['mass', 'Mass remaining (g)'], ['atoms', 'Number of nuclei'], ['activity', 'Activity (cpm)']]}) + ctl('fig', 'A0', 'Starting amount', 'num', p, {step: 'any', min: 0}) + ctl('fig', 'nHalf', 'Half-lives shown', 'num', p, {step: 1, min: 1, max: 10}) + ctl('fig', 'plot', 'Plot', 'sel', p, {opts: [['amount', 'Amount vs time'], ['ln', 'ln(amount) vs time']]}))
+    + FS('Annotations', ctl('fig', 'curve', 'Smooth curve', 'chk', p) + ctl('fig', 'points', 'Data points', 'chk', p) + ctl('fig', 'scatter', 'Small scatter in the points', 'chk', p) + ctl('fig', 'marks', 'Dashed lines at each half-life', 'chk', p) + ctl('fig', 'markN', 'How many half-lives to mark', 'num', p, {step: 1, min: 1}) + ctl('fig', 'markLab', 'Label t½, 2t½...', 'chk', p)
+      + ctl('fig', 'tickHalf', 'Time ticks at each half-life', 'chk', p) + ctl('fig', 'numbers', 'Numbers on axes', 'chk', p) + ctl('fig', 'hideName', 'Hide the isotope name', 'chk', p)),
+  numeric: ['half', 'A0', 'nHalf', 'markN'], redrawOn: ['iso'],
+  varyDefaults: {vHalf: true},
+  varyControls: o => ctl('vt', 'vHalf', 'Different half-life on each form', 'chk', o),
+  vary: (base, o, r, n) => { const keys = CF.shuffle(r, Object.keys(ISO).filter(k => k !== 'custom')); return Array.from({length: n}, (_, i) => !o.vHalf ? {...base} : base.iso === 'custom' ? {...base, half: CF.pick(r, [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40])} : {...base, iso: keys[i % keys.length]}); },
+  fileName: p => 'decay-' + p.iso,
+  test: {amount, ISO}
+});
+})();
+
+/* Bohr models and nuclide (isotope) notation with a protons, neutrons and electrons table. */
+(function () {
+'use strict';
+const {f, text, ctl, fs: FS, tw, esc} = CF; const E = CF.E;
+// "C", "C-14", "Na+", "Cl-37-", "Fe-56 3+", "O^2-" -> {Z, A, q}
+function parseNuc(s) { const m = String(s).trim().match(/^([A-Z][a-z]?)(?:-(\d+))?\s*\^?\{?(\d*)([+\-−])?\}?$/); if (!m) return null; const Z = E.zOf(m[1]); if (Z < 1) return null;
+  const A = m[2] ? +m[2] : E.massNum(Z); if (!A || A < Z) return null; const q = m[4] ? (m[4] === '+' ? 1 : -1) * (m[3] ? +m[3] : 1) : 0; if (Z - q < 0) return null; return {Z, A, q, sym: E.SYM[Z]}; }
+const list = s => String(s || '').split(/[,;]+/).map(parseNuc).filter(Boolean);
+const qText = q => q ? (Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '−') : '';
+const nameOf = d => (E.NAME[d.Z] || d.sym) + '-' + d.A + (d.q ? ` ${d.q > 0 ? 'cation' : 'anion'} (${qText(d.q)})` : '');
+const counts = d => ({p: d.Z, n: d.A - d.Z, e: d.Z - d.q});
+// Bohr shells: 2, 8, 8, 2 for Z up to 20, then electrons per shell from the configuration
+function shells(Z, q) { const e = Z - q; if (Z <= 20 && e <= 20) { const out = []; let left = e; for (const cap of [2, 8, 8, 2]) { if (left <= 0) break; out.push(Math.min(cap, left)); left -= cap; } return out; }
+  const cf = E.config(Z, q); const out = []; Object.keys(cf).forEach(k => { const n = +k[0]; out[n - 1] = (out[n - 1] || 0) + cf[k]; }); return Array.from(out, x => x || 0); }
+function nucSvg(x, y, d, fs, o = {}) { // x = center of the symbol, y = baseline
+  const big = fs * 1.7, small = fs * 1.0; const sw = tw(d.sym, big); let g = `<text x="${f(x)}" y="${f(y)}" text-anchor="middle" font-size="${f(big)}">${esc(d.sym)}</text>`;
+  if (o.A !== false) g += `<text x="${f(x - sw / 2 - fs * 0.08)}" y="${f(y - big * 0.52)}" text-anchor="end" font-size="${f(small)}">${o.blankA ? '?' : d.A}</text>`;
+  if (o.Z !== false) g += `<text x="${f(x - sw / 2 - fs * 0.08)}" y="${f(y + small * 0.3)}" text-anchor="end" font-size="${f(small)}">${d.Z}</text>`;
+  if (d.q) g += `<text x="${f(x + sw / 2 + fs * 0.06)}" y="${f(y - big * 0.52)}" font-size="${f(small)}">${qText(d.q)}</text>`;
+  return g; }
+function drawBohr(d, cx, cy, R, S, p) { const sh = shells(d.Z, d.q); const n = sh.length; const fs = S.fs; const col = S.mode === 'color'; let g = '';
+  const rn = Math.max(R * 0.26, fs * 1.6); const step = n ? (R - rn) / n : 0;
+  for (let i = 0; i < n; i++) { const r = rn + step * (i + 0.85); g += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="none" stroke="${col ? '#777' : '#000'}" stroke-width="${f(S.lw * 0.8)}"/>`;
+    if (p.blankE) continue; const k = sh[i]; const er = Math.max(1.6, fs * 0.22);
+    // electrons spread at the four compass points, then paired (the usual textbook placement)
+    const quads = [-Math.PI / 2, 0, Math.PI / 2, Math.PI]; const spread = Math.min(0.35, er * 1.6 / r); const pos = [];
+    if (k <= 2) { for (let j = 0; j < k; j++) pos.push(quads[j * 2]); }
+    else if (k <= 4) { for (let j = 0; j < k; j++) pos.push(quads[j]); }
+    else if (k <= 8) { for (let j = 0; j < 4; j++) { if (j < k - 4) pos.push(quads[j] - spread, quads[j] + spread); else pos.push(quads[j]); } }
+    else for (let j = 0; j < k; j++) pos.push(-Math.PI / 2 + j * 2 * Math.PI / k);
+    pos.forEach(a => { g += `<circle cx="${f(cx + r * Math.cos(a))}" cy="${f(cy + r * Math.sin(a))}" r="${f(er)}" fill="${col ? S.curve : '#000'}"/>`; }); }
+  g += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rn)}" fill="${col ? '#fde2c8' : '#eee'}" stroke="#000" stroke-width="${f(S.lw)}"/>`;
+  if (p.nucleus === 'counts') { const c = counts(d); const nf = Math.min(fs * 0.9, rn * 0.55); g += text(cx, cy - nf * 0.15, `${c.p} p^+`, {fs: nf, a: 'middle', rich: true}) + text(cx, cy + nf * 1.0, `${c.n} n^0`, {fs: nf, a: 'middle', rich: true}); }
+  else if (p.nucleus === 'symbol') g += text(cx, cy + fs * 0.4, d.sym, {fs: Math.min(fs * 1.3, rn * 0.9), a: 'middle', b: true});
+  return g; }
+function bohrRender(p, S, W, H, cm) {
+  const L = list(p.atoms); const items = L.length ? L : [parseNuc('C')]; const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.4;
+  const capH = p.caption ? fs * 3.0 : fs * 0.4; const n = items.length; const cw = W / n; const R = Math.min(cw * 0.46, (H - top - capH) / 2) * (p.size || 1);
+  let svg = title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : ''; const facts = [];
+  items.forEach((d, i) => { const cx = cw * (i + 0.5), cy = top + (H - top - (2 * R + (p.caption ? fs * 2.8 : 0))) / 2 + R;
+    svg += `<g data-lid="a${i}"${CF.off['a' + i] ? ` transform="translate(${f(CF.off['a' + i][0])} ${f(CF.off['a' + i][1])})"` : ''}>${drawBohr(d, cx, cy, R, S, p)}</g>`;
+    const capY = Math.min(H - fs * 0.9, cy + R + fs * 2.4); if (p.caption === 'nuclide') svg += `<g data-lid="c${i}">${nucSvg(cx, capY, d, fs * 0.8)}</g>`; else if (p.caption === 'name') svg += text(cx, capY, E.NAME[d.Z] ? E.NAME[d.Z][0].toUpperCase() + E.NAME[d.Z].slice(1) + (d.q ? ' ion' : '') : d.sym, {fs, a: 'middle', id: 'c' + i}); else if (p.caption === 'letter') svg += text(cx, capY, String.fromCharCode(65 + i), {fs, a: 'middle', b: true, id: 'c' + i});
+    const c = counts(d); facts.push(`${p.caption === 'letter' ? String.fromCharCode(65 + i) + ': ' : ''}${nameOf(d)}: ${c.p} protons, ${c.n} neutrons, ${c.e} electrons; shells ${shells(d.Z, d.q).join(', ')}; ${shells(d.Z, d.q).slice(-1)[0]} valence electron${shells(d.Z, d.q).slice(-1)[0] === 1 ? '' : 's'} in the outer shell`); });
+  return {body: svg, facts, key: facts.join(' | ')};
+}
+function nuclideRender(p, S, W, H, cm) {
+  const L = list(p.atoms); const items = L.length ? L : [parseNuc('C-14')]; const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.6;
+  let svg = title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : ''; const facts = []; const r = CF.rng(+p.seed || 1);
+  items.forEach(d => { const c = counts(d); facts.push(`${nameOf(d)}: ${c.p} p, ${c.n} n, ${c.e} e, mass number ${d.A}`); });
+  if (p.layout === 'notation') { const cw = W / items.length; const wOf = d => tw(d.sym, 1.7) + Math.max(tw(String(d.A), 1), tw(String(d.Z), 1)) + tw(qText(d.q), 1) + 0.3; const nf = Math.min(fs * 2.4, ...items.map(d => cw * 0.85 / wOf(d)), (H - top) / 4);
+    items.forEach((d, i) => { svg += `<g data-lid="n${i}">${nucSvg(cw * (i + 0.5) + (tw(String(d.A), nf) - tw(qText(d.q), nf)) / 2, top + (H - top) / 2 + nf * 0.6, d, nf)}</g>`; if (p.names) svg += text(cw * (i + 0.5), Math.min(H - fs * 0.6, top + (H - top) / 2 + nf * 1.0 + fs * 1.8), nameOf(d).replace(/ \(.*/, ''), {fs: fs * 0.85, a: 'middle', id: 'nm' + i}); });
+    return {body: svg, facts, key: facts.join(' | ')}; }
+  // table: notation | protons | neutrons | electrons | mass number
+  const heads = ['Symbol', 'Protons', 'Neutrons', 'Electrons', 'Mass number']; const nr = items.length + 1; const rh = Math.min((H - top - fs * 0.4) / nr, fs * 3.4); const cwid = [W * 0.28, W * 0.18, W * 0.18, W * 0.18, W * 0.18].map(w => w * 0.98); const x0 = W * 0.01;
+  const tfs = Math.min(fs, rh * 0.42); let y = top;
+  heads.forEach((h, j) => { const x = x0 + cwid.slice(0, j).reduce((s, v) => s + v, 0); svg += `<rect x="${f(x)}" y="${f(y)}" width="${f(cwid[j])}" height="${f(rh)}" fill="${S.mode === 'bw' ? '#fff' : S.zebra}" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>` + text(x + cwid[j] / 2, y + rh / 2 + tfs * 0.35, h, {fs: Math.min(tfs, cwid[j] * 0.9 / Math.max(1, tw(h, 1, true))), a: 'middle', b: true}); });
+  items.forEach((d, i) => { y += rh; const c = counts(d); const mode = p.blanks === 'none' ? 'all' : p.blanks === 'symbol' ? 'sym' : p.blanks === 'counts' ? 'cnt' : (r() < 0.5 ? 'sym' : 'cnt');
+    const cells = [mode !== 'sym', mode !== 'cnt', mode !== 'cnt', mode !== 'cnt', mode !== 'cnt']; if (mode === 'all') cells.fill(true); if (mode === 'sym') { cells[4] = r() < 0.5; }
+    heads.forEach((h, j) => { const x = x0 + cwid.slice(0, j).reduce((s, v) => s + v, 0); svg += `<rect x="${f(x)}" y="${f(y)}" width="${f(cwid[j])}" height="${f(rh)}" fill="#fff" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>`;
+      if (!cells[j]) return; if (j === 0) svg += nucSvg(x + cwid[0] / 2 + tfs * 0.3, y + rh / 2 + tfs * 0.55, d, tfs * 0.95); else svg += text(x + cwid[j] / 2, y + rh / 2 + tfs * 0.35, String([0, c.p, c.n, c.e, d.A][j]), {fs: tfs, a: 'middle'}); }); });
+  return {body: svg, facts, key: facts.join(' | ')};
+}
+const SAMPLE = ['H-1', 'H-2', 'H-3', 'C-12', 'C-14', 'N-15', 'O-18', 'Na-23 +', 'Mg-24 2+', 'Al-27 3+', 'Cl-35 -', 'Cl-37 -', 'K-39 +', 'Ca-40 2+', 'O-16 2-', 'S-32 2-', 'F-19 -', 'Fe-56 3+', 'Cu-63 2+', 'Br-81 -', 'U-235', 'U-238', 'Co-60', 'I-131'];
+CF.register({
+  render: bohrRender, id: 'bohr', label: 'Bohr models', group: 'Atoms',
+  defaults: {atoms: 'C, Na, Cl-', nucleus: 'counts', caption: 'nuclide', blankE: false, size: 1},
+  note: 'Type atoms or ions such as C, Na+, Cl-37- or Mg-26 2+, separated by commas. Shells fill 2, 8, 8, 2 for the first 20 elements. Leave the shells empty for students to fill in.',
+  controls: p => FS('Atoms', ctl('fig', 'atoms', 'Atoms or ions (C, Na+, Cl-37-)', 'text', p, {wide: true}) + ctl('fig', 'nucleus', 'Nucleus shows', 'sel', p, {opts: [['counts', 'Protons and neutrons'], ['symbol', 'Element symbol'], ['none', 'Nothing']]})
+    + ctl('fig', 'caption', 'Caption', 'sel', p, {opts: [['nuclide', 'Nuclide symbol'], ['name', 'Name'], ['letter', 'Letter (for a quiz)'], ['', 'None']]}) + ctl('fig', 'blankE', 'Empty shells (students add electrons)', 'chk', p) + ctl('fig', 'size', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
+  varyDefaults: {vAtom: true},
+  varyControls: o => ctl('vt', 'vAtom', 'Different atoms on each form', 'chk', o),
+  vary: (base, o, r, n) => Array.from({length: n}, () => { if (!o.vAtom) return {...base}; const cnt = Math.max(1, list(base.atoms).length); const zs = CF.shuffle(r, Array.from({length: 20}, (_, i) => i + 1)).slice(0, cnt); return {...base, atoms: zs.map(z => E.SYM[z]).join(', ')}; }),
+  fileName: () => 'bohr-models',
+  test: {shells, parseNuc}
+});
+CF.register({
+  render: nuclideRender, id: 'nuclide', label: 'Isotope notation', group: 'Atoms',
+  defaults: {atoms: 'C-14, Cl-37 -, Mg-24 2+, U-235', layout: 'table', blanks: 'mixed', seed: 1, names: true},
+  note: 'Type nuclides as symbol-mass number with an optional charge, such as C-14, Cl-37 -, Fe-56 3+. The table can leave out the symbol or the particle counts on each row for students to fill in; the key has every value.',
+  controls: p => FS('Nuclides', ctl('fig', 'atoms', 'Nuclides (C-14, Cl-37 -, Fe-56 3+)', 'text', p, {wide: true}) + ctl('fig', 'layout', 'Layout', 'sel', p, {opts: [['table', 'Table of protons, neutrons, electrons'], ['notation', 'Symbols in a row']]})
+    + ctl('fig', 'blanks', 'Leave blank', 'sel', p, {opts: [['mixed', 'Mixed: symbol or counts on each row'], ['counts', 'The counts'], ['symbol', 'The symbol'], ['none', 'Nothing (answer key)']]}) + ctl('fig', 'seed', 'Blank pattern seed', 'num', p, {step: 1}) + ctl('fig', 'names', 'Names under symbols (row layout)', 'chk', p)),
+  numeric: ['seed'],
+  varyDefaults: {vAtom: true},
+  varyControls: o => ctl('vt', 'vAtom', 'Different nuclides on each form', 'chk', o),
+  vary: (base, o, r, n) => Array.from({length: n}, () => { if (!o.vAtom) return {...base, seed: Math.floor(r() * 1000)}; const cnt = Math.max(1, list(base.atoms).length); return {...base, seed: Math.floor(r() * 1000), atoms: CF.shuffle(r, SAMPLE).slice(0, cnt).join(', ')}; }),
+  fileName: () => 'isotope-notation',
+  test: {parseNuc, counts}
+});
+})();
+
 /* ChemFig Studio interface: tabs, controls, preview, label dragging, files, versions. */
 (function () {
 'use strict';
 const {$, esc, ctl, clone, toast} = CF;
 const CATS = [['Equations & tables', ['equation', 'table', 'ratetable']], ['Acids & equilibrium', ['titration', 'species', 'lechatelier', 'gibbs']], ['Kinetics & energy', ['kinetics', 'energy', 'mb', 'heating', 'calor']],
-  ['States & solutions', ['phase', 'vapor', 'solubility', 'beer', 'spectrum']], ['Atoms', ['pes', 'massspec', 'ionization']], ['Particles', ['pbox', 'rxparticles', 'precip', 'hydration']], ['Molecules', ['lewis', 'vsepr', 'imf', 'acidstrength', 'organic']], ['Solids', ['solids']], ['Electrochemistry', ['echem']], ['Lab setups', ['lab', 'reading']]];
+  ['States & solutions', ['phase', 'vapor', 'solubility', 'beer', 'spectrum']], ['Atoms', ['pes', 'massspec', 'ionization', 'orbital', 'linespec', 'bohr', 'nuclide', 'decay']], ['Particles', ['pbox', 'rxparticles', 'precip', 'hydration']], ['Molecules', ['lewis', 'vsepr', 'imf', 'acidstrength', 'organic', 'bondpe']], ['Solids', ['solids']], ['Electrochemistry', ['echem']], ['Lab setups', ['lab', 'reading', 'chroma']]];
 const SOON = [];
 const catOf = id => (CATS.find(c => c[1].includes(id)) || CATS[0]);
 const COMMON = {size: 'test', w: 5, h: 3.25, font: 'Arial, Helvetica, sans-serif', fs: 10, lw: 1.25, mode: 'color', curve: '#1f4fa3', grid: false, transp: false, titleMode: 'auto', title: '', xl: '', yl: '', stamp: true};

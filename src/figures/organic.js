@@ -182,7 +182,8 @@ function orgRender(p, S, W, H, cm) {
   const facts = [];
   cells.forEach((c, i) => { const col = i % cols, row = Math.floor(i / cols); const cx = col * cw + cw / 2, cy = top + row * (ch + capH) + ch / 2;
     if (!c.B) { svg += text(cx, cy, c.err, {fs, a: 'middle', c: '#c0262d'}); return; }
-    let g; if (c.md === 'condensed') { g = text(cx, cy + fs * 0.4, ext[i].t, {fs: Math.min(U * 0.42 * 1.25, cw / (ext[i].t.length * 0.62)), a: 'middle', rich: 'auto'}); }
+    let g; if (p.form === 'three' && p.blankView === c.md) { const bw = cw * 0.84, bh = ch * 0.86; g = `<rect x="${f(cx - bw / 2)}" y="${f(cy - bh / 2)}" width="${f(bw)}" height="${f(bh)}" fill="none" stroke="#888" stroke-width="${f(S.lw * 0.8)}" stroke-dasharray="5 4"/>`; }
+    else if (c.md === 'condensed') { g = text(cx, cy + fs * 0.4, ext[i].t, {fs: Math.min(U * 0.42 * 1.25, cw / (ext[i].t.length * 0.62)), a: 'middle', rich: 'auto'}); }
     else { const e = ext[i].e; const X0 = cx - ((e.x0 + e.x1) / 2) * U, Y0 = cy + ((e.y0 + e.y1) / 2) * U - (p.groups === 'label' ? U * 0.25 : 0); g = drawMol(c.B, c.md, X0, Y0, U, S, p, i); }
     svg += `<g data-lid="o${i}"${CF.off['o' + i] ? ` transform="translate(${f(CF.off['o' + i][0])} ${f(CF.off['o' + i][1])})"` : ''}>${g}</g>`;
     const formula = hill(c.B.G); const nm = c.m.name || formula; const capY = cy + ch / 2 + fs * 1.2;
@@ -194,16 +195,17 @@ function orgRender(p, S, W, H, cm) {
 }
 CF.register({
   render: orgRender, id: 'organic', label: 'Organic molecules', group: 'Molecules',
-  defaults: {mol: 'ethanol', list: '', form: 'structural', groups: 'label', only: '', lp: false, names: 'name', size: 1, atomScale: 1},
+  defaults: {mol: 'ethanol', list: '', form: 'structural', blankView: '', groups: 'label', only: '', lp: false, names: 'name', size: 1, atomScale: 1},
   note: 'Pick a molecule, or type keys or SMILES separated by commas (for example "ethanol, CC(=O)OC, propanone"). SMILES: C N O for atoms, = and # for double and triple bonds, parentheses for branches, ring digits, lowercase c for benzene rings.',
   controls: p => FS('Molecule', ctl('fig', 'mol', 'Molecule', 'sel', p, {opts: Object.entries(LIB).map(([k, v]) => [k, v[1]])}) + ctl('fig', 'list', 'Or several (keys or SMILES, comma separated)', 'text', p, {wide: true})
-      + ctl('fig', 'form', 'Formula style', 'sel', p, {opts: [['structural', 'Structural (every atom and bond)'], ['condensed', 'Condensed (CH3CH2OH)'], ['skeletal', 'Skeletal (line-angle)'], ['three', 'All three side by side']]}))
+      + ctl('fig', 'form', 'Formula style', 'sel', p, {opts: [['structural', 'Structural (every atom and bond)'], ['condensed', 'Condensed (CH3CH2OH)'], ['skeletal', 'Skeletal (line-angle)'], ['three', 'All three side by side']]}) + (p.form === 'three' ? ctl('fig', 'blankView', 'Leave one view blank (students draw it)', 'sel', p, {opts: [['', 'None'], ['structural', 'Structural'], ['condensed', 'Condensed'], ['skeletal', 'Skeletal']]}) : ''))
     + FS('Functional groups', ctl('fig', 'groups', 'Functional groups', 'sel', p, {opts: [['label', 'Highlight and name'], ['box', 'Highlight only (for a quiz)'], ['none', 'None']]}) + ctl('fig', 'only', 'Only this group', 'sel', p, {opts: [['', 'All groups'], ...Object.entries(GROUPS).map(([k, v]) => [k, v[0]])]}))
     + FS('Labels', ctl('fig', 'lp', 'Lone pairs on O, N and halogens (structural)', 'chk', p) + ctl('fig', 'names', 'Under each molecule', 'sel', p, {opts: [['name', 'Name'], ['formula', 'Molecular formula'], ['both', 'Name and formula'], ['none', 'Nothing (for a quiz)']]}) + ctl('fig', 'size', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
   varyDefaults: {vMol: true},
   varyControls: o => ctl('vt', 'vMol', 'Different molecule on each form', 'chk', o),
   vary: (base, o, r, n) => { const pool = CF.shuffle(r, ['ethanol', 'propanone', 'acetic', 'methylacetate', 'ethylamine', 'acetamide', 'ethanal', 'dme', 'propene', 'isopropanol', 'glycine', 'chloromethane', 'propanoic', 'ethylacetate']); return Array.from({length: n}, (_, i) => o.vMol ? {...base, mol: pool[i % pool.length], list: ''} : {...base}); },
   fileName: p => 'organic-' + (p.list ? 'set' : p.mol),
+  redrawOn: ['form'],
   test: {parse, condensed, groups, hill, build, LIB}
 });
 })();

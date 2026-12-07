@@ -3,7 +3,7 @@
 'use strict';
 const {$, esc, ctl, clone, toast} = CF;
 const CATS = [['Equations & tables', ['equation', 'table', 'ratetable']], ['Acids & equilibrium', ['titration', 'species', 'lechatelier', 'gibbs']], ['Kinetics & energy', ['kinetics', 'energy', 'mb', 'heating', 'calor']],
-  ['States & solutions', ['phase', 'vapor', 'solubility', 'beer', 'spectrum']], ['Atoms', ['pes', 'massspec', 'ionization']], ['Particles', ['pbox', 'rxparticles', 'precip', 'hydration']], ['Molecules', ['lewis', 'vsepr', 'imf', 'acidstrength', 'organic']], ['Solids', ['solids']], ['Electrochemistry', ['echem']], ['Lab setups', ['lab', 'reading']]];
+  ['States & solutions', ['phase', 'vapor', 'solubility', 'beer', 'spectrum']], ['Atoms', ['pes', 'massspec', 'ionization', 'orbital', 'linespec', 'bohr', 'nuclide', 'decay']], ['Particles', ['pbox', 'rxparticles', 'precip', 'hydration']], ['Molecules', ['lewis', 'vsepr', 'imf', 'acidstrength', 'organic', 'bondpe']], ['Solids', ['solids']], ['Electrochemistry', ['echem']], ['Lab setups', ['lab', 'reading', 'chroma']]];
 const SOON = [];
 const catOf = id => (CATS.find(c => c[1].includes(id)) || CATS[0]);
 const COMMON = {size: 'test', w: 5, h: 3.25, font: 'Arial, Helvetica, sans-serif', fs: 10, lw: 1.25, mode: 'color', curve: '#1f4fa3', grid: false, transp: false, titleMode: 'auto', title: '', xl: '', yl: '', stamp: true};

@@ -14,7 +14,9 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Mac app** | Open `ChemFig-Studio_x.y.z_universal.dmg` and drag the app to Applications | Not signed by Apple yet, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and choose **Open Anyway**. If that option doesn't appear, use the single file below instead. |
 | **Single file** | Double-click `dist/chemfig-studio.html` | Opens in Chrome, Edge, Safari or Firefox on any computer, including Chromebooks. Nothing to install. The file carries a lock that stops it from sending or loading anything. |
 
-## What it makes (version 1.0)
+## What it makes (version 1.1)
+
+New in 1.1: orbital diagrams, line spectra, bond energy curves, chromatography, half-life graphs, Bohr models, isotope notation, "find the mistake" Lewis structures, five more lab readings, and a blank-view quiz for organic formulas.
 
 | Figure | What you control |
 |---|---|
@@ -38,18 +40,25 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Absorbance spectra** | Food dyes, permanganate, copper(II) sulfate or your own peaks, λmax, a visible color strip. |
 | **Mass spectra** | Isotope patterns for 24 elements, diatomic molecules such as Cl₂ and Br₂, the average atomic mass in the key. |
 | **Ionization energy** | Successive energies with the big jump highlighted, or first ionization energy across elements 1 to 36. |
+| **Orbital diagrams** | Box-and-arrow diagrams and electron configurations for any element or ion to Z = 56 (Fe3+, O2-), full or noble gas shorthand, the Cr and Cu exceptions, boxes on an energy scale, empty boxes for students, and a planted Hund, Pauli or aufbau error to find. |
+| **Line spectra** | Emission or absorption spectra for H, He, Li, Na, Hg, Ne and Cd from tabulated lines, plus an unknown mixture to identify. Balmer transitions and photon energy in the key. |
+| **Bohr models** | Shells with electrons for any atom or ion, protons and neutrons in the nucleus, nuclide symbol captions, or empty shells to fill in. |
+| **Isotope notation** | Nuclide symbols with mass number, atomic number and charge, and a protons, neutrons and electrons table with blanks on each row. |
+| **Half-life and decay** | Decay curves for common isotopes or any half-life, dashed lines at each half-life, ln plots, data points. |
 | **Particle boxes** | Any particles in any boxes: phases, elements, compounds and mixtures, gas mixtures, strong and weak acids, buffers, Q vs K. Solids pack, liquids settle, gases spread out. Captions can name each box as an element, compound or mixture. |
 | **Reaction particles** | Before and after boxes for any balanced equation, with the limiting reactant and leftovers worked out, or an empty after box for students. |
 | **Precipitation beakers** | The AP-style picture: two solutions, then the mixture with the solid at the bottom and the spectator and excess ions left in solution. Uses the solubility rules and gives the net ionic equation in the key. |
 | **Hydrated ions** | Water molecules around cations and anions with the correct orientation, ion–dipole lines and partial charges. |
-| **Lewis structures** | About 95 molecules and ions, found by a search that keeps the smallest formal charges (or octets only). All resonance structures, circled formal charges, brackets for ions, or incomplete versions with lone pairs or multiple bonds left out for students. |
+| **Lewis structures** | About 95 molecules and ions, found by a search that keeps the smallest formal charges (or octets only). All resonance structures, circled formal charges, brackets for ions, incomplete versions with lone pairs or multiple bonds left out for students, or a planted mistake to find. |
 | **VSEPR shapes** | Wedge and dash drawings for every AP shape, lone pairs as lobes or dots, electron-domain geometry beside the shape, bond angles, bond dipole arrows, the net dipole and partial charges. |
 | **Intermolecular forces** | Hydrogen bonds from H to a lone pair, dipole–dipole, ion–dipole, dipole–induced dipole and London dispersion between real structures. Hydrogen-bonded clusters and chains, or a row of pairs to compare. |
 | **Acid strength and structure** | Hypohalous acids, chlorine oxyacids, chloroacetic acids, hydrogen halides drawn to scale, with electron-withdrawing arrows, Ka or pKa, and a trend arrow. Shuffle for "rank these acids". |
-| **Organic molecules** | About 45 AP-level compounds or any SMILES, as structural, condensed or skeletal formulas (or all three), with functional groups boxed and named. |
+| **Organic molecules** | About 45 AP-level compounds or any SMILES, as structural, condensed or skeletal formulas (or all three, with one left blank for students to draw), with functional groups boxed and named. |
+| **Bond energy curves** | Potential energy vs internuclear distance for 11 diatomic molecules from real bond energies, bond lengths and force constants. Bond length and bond energy marked, atoms drawn at three distances, several curves with letters for "which is which". |
 | **Types of solids** | Ionic lattices (flat or 3D), metals in a sea of electrons, substitutional and interstitial alloys, diamond, graphite, SiO₂, molecular solids and hydrates, alone or as lettered panels for "which is which". |
 | **Electrochemical cells** | Galvanic cells from 19 half-cells with the anode chosen from E°, salt bridge ion flow, electron flow, voltmeter or bulb, cell notation, E°cell, ΔG°, K and the Nernst voltage in the key. Electrolytic cells for molten and aqueous salts and electroplating, with bubbles and plating at the right electrodes and the mass plated for any current and time. |
-| **Reading instruments** | Close-ups of a buret, graduated cylinders and thermometers with the meniscus at any value. Initial and final buret readings give the volume delivered in the key; random readings on each form. |
+| **Reading instruments** | Close-ups of a buret, graduated cylinders and thermometers with the meniscus at any value, plus a gas syringe, a ruler, water displacement, a digital pH meter and a balance. Initial and final buret readings give the volume delivered in the key; random readings on each form. |
+| **Chromatography** | Paper or TLC plates with standards and mixtures, a ruler to measure from, baseline and solvent front, Rf values in the key and which standards each mixture contains. |
 | **Lab setups** | Titration, coffee-cup calorimeter, gravity filtration, simple distillation, collecting a gas over water, heating a hydrate in a crucible, and a glassware lineup, labeled with names or letters. |
 
 Every figure can:

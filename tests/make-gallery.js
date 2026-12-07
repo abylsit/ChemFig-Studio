@@ -11,7 +11,9 @@ const G = [
   ['particle-boxes', 'pbox', {}], ['reaction-particles', 'rxparticles', {}], ['precipitation', 'precip', {}], ['hydration', 'hydration', {}],
   ['lewis', 'lewis', {mol: 'no3'}], ['vsepr', 'vsepr', {list: 'co2, h2o, ch3cl, sf4', bondDip: true, netDip: true}], ['imf', 'imf', {scene: 'network'}], ['acid-strength', 'acidstrength', {series: 'carbox'}],
   ['organic', 'organic', {mol: 'acetic', form: 'three'}], ['solids', 'solids', {kind: 'compare'}], ['galvanic', 'echem', {}], ['electrolysis', 'echem', {cell: 'electrolytic', ely: 'cuso4_aq'}],
-  ['reading', 'reading', {}], ['lab-titration', 'lab', {scene: 'titration'}], ['lab-distillation', 'lab', {scene: 'distillation'}], ['lab-gas', 'lab', {scene: 'gasover'}]];
+  ['reading', 'reading', {}], ['lab-titration', 'lab', {scene: 'titration'}], ['lab-distillation', 'lab', {scene: 'distillation'}], ['lab-gas', 'lab', {scene: 'gasover'}],
+  ['orbital', 'orbital', {list: 'N, Fe, Fe3+', core: false, style: 'both', notation: 'noble'}], ['orbital-error', 'orbital', {list: 'C, O, Mg', style: 'boxes', error: 'random', errSeed: 3}], ['line-spectra', 'linespec', {}], ['bohr', 'bohr', {}], ['isotopes', 'nuclide', {}],
+  ['decay', 'decay', {}], ['bond-energy', 'bondpe', {}], ['lewis-error', 'lewis', {list: 'h2o, nh3, hcn, co2', error: 'random', errWhich: 'one', errSeed: 4}], ['reading-more', 'reading', {set: 'syringe:47.3, displace:22.0:31.5, balance:12.346'}], ['chromatography', 'chroma', {}]];
 (async () => {
   const b = await puppeteer.launch({executablePath: chrome, args: ['--no-sandbox']});
   const pg = await b.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e)));

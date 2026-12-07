@@ -9,6 +9,8 @@ All six phases are done as of version 1.0. The full plan, with the figure catalo
 5. **Lab setups and electrochemistry:** glassware library and scene builder with readable scales; galvanic and electrolytic cells (version 0.5, done)
 6. **Polish and release:** user guide, sample gallery, Mac disk image, GitHub release (version 1.0, done). Code signing for Windows and macOS is still open, if wanted later.
 
+7. **Version 1.1:** orbital diagrams, line spectra, bond energy curves, chromatography, half-life graphs, Bohr models, isotope notation, find-the-mistake Lewis structures, more lab readings (gas syringe, ruler, displacement, pH meter, balance), and a blank-view organic quiz (done)
+
 ## Ideas for later
 
 - Code-signed installers, so Windows and macOS stop warning on first launch

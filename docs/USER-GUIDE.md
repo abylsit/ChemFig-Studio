@@ -93,6 +93,11 @@ Each entry names what you can control. Pictures are in [`docs/gallery`](gallery/
 
 ### Atoms
 - **Photoelectron spectra** ([picture](gallery/pes.png)), **mass spectra** ([picture](gallery/massspec.png)) and **ionization energies** ([picture](gallery/ionization.png)).
+- **Orbital diagrams** ([picture](gallery/orbital.png)): type an element or ion such as `Fe`, `Fe3+` or `O2-`, or several separated by commas. Show boxes with the configuration, boxes alone, boxes on an energy scale, or the configuration alone, in full or noble gas shorthand. Cations lose 4s electrons before 3d. Cr, Cu, Mo and Ag use their real configurations unless you choose "aufbau order only". For quizzes, leave the boxes empty, hide the identity, or plant one Hund, Pauli or aufbau mistake ([picture](gallery/orbital-error.png)); the key names it.
+- **Line spectra** ([picture](gallery/line-spectra.png)): reference emission or absorption spectra for H, He, Li, Na, Hg, Ne and Cd, and an unknown made from the elements you list. Letters can stand in for the element names. A single hydrogen spectrum labels each line, and the key gives the Balmer transitions.
+- **Bohr models** ([picture](gallery/bohr.png)): type atoms or ions such as `C, Na+, Cl-37-`. The nucleus shows protons and neutrons, the caption can be the nuclide symbol, and empty shells let students add the electrons.
+- **Isotope notation** ([picture](gallery/isotopes.png)): type nuclides such as `C-14, Cl-37 -, Fe-56 3+`. The table leaves out the symbol or the counts on each row for students to fill in; the key has every value.
+- **Half-life and decay** ([picture](gallery/decay.png)): pick an isotope (C-14, I-131, Co-60 and more) or type a half-life. Dashed lines mark each half-life, and the ln plot gives a straight line with slope −k.
 
 ### Particles
 - **Particle boxes** ([picture](gallery/particle-boxes.png)): type the contents of each box, such as `A: 4 H2O(l), 2 CO2`. Solids pack, liquids settle and gases spread out.
@@ -100,11 +105,12 @@ Each entry names what you can control. Pictures are in [`docs/gallery`](gallery/
 - **Precipitation beakers** ([picture](gallery/precipitation.png)) and **hydrated ions** ([picture](gallery/hydration.png)).
 
 ### Molecules
-- **Lewis structures** ([picture](gallery/lewis.png)): about 95 molecules and ions. Shows every resonance structure, with circled formal charges and brackets for ions. Choose "smallest formal charges" or "octet rule only". Incomplete versions leave out lone pairs or the skeleton's multiple bonds for students to finish. Type several keys, such as `h2o, nh3, ch4`, for a row.
+- **Lewis structures** ([picture](gallery/lewis.png)): about 95 molecules and ions. Shows every resonance structure, with circled formal charges and brackets for ions. Choose "smallest formal charges" or "octet rule only". Incomplete versions leave out lone pairs or the skeleton's multiple bonds for students to finish. Type several keys, such as `h2o, nh3, ch4`, for a row. **Find the mistake** ([picture](gallery/lewis-error.png)) plants a missing or extra lone pair, a wrong bond or a lone pair on hydrogen, in every structure or in just one of a row; formal charges are hidden so they don't give it away, and the key says what is wrong.
 - **VSEPR shapes** ([picture](gallery/vsepr.png)): wedge and dash drawings, lone pairs as lobes or dots, bond angles, bond dipoles, the net dipole and partial charges.
 - **Intermolecular forces** ([picture](gallery/imf.png)): two particles, a hydrogen-bonded cluster or chain, or a row of pairs to compare (type `h2o/h2o, hcl/hcl, na+/h2o, ar/ar`). The caption can name the force or show only the particles, for a quiz.
 - **Acid strength and structure** ([picture](gallery/acid-strength.png)): hypohalous acids, chlorine oxyacids, chloroacetic acids or hydrogen halides, with electron-withdrawing arrows, Ka or pKa and a trend arrow. Shuffle the order for "rank these acids".
-- **Organic molecules** ([picture](gallery/organic.png)): about 45 AP-level compounds, or type SMILES such as `CC(=O)OC`. Structural, condensed or skeletal formulas, with functional groups boxed and named.
+- **Organic molecules** ([picture](gallery/organic.png)): about 45 AP-level compounds, or type SMILES such as `CC(=O)OC`. Structural, condensed or skeletal formulas, or all three side by side, with functional groups boxed and named. With all three, you can leave one view blank for students to draw.
+- **Bond energy curves** ([picture](gallery/bond-energy.png)): potential energy vs internuclear distance for H2, HF, HCl, HBr, HI, F2, Cl2, Br2, I2, N2 and O2, built from real bond energies, bond lengths and force constants. Mark the bond length and bond energy, draw the atoms at three distances, label repulsion and attraction, or compare several curves with letters.
 
 ### Solids
 - **Types of solids** ([picture](gallery/solids.png)): ionic lattices (flat or 3D), metals in a sea of electrons, substitutional and interstitial alloys, diamond, graphite, SiO₂, molecular solids and hydrates. Use several panels with letter captions for "which is which".
@@ -114,7 +120,8 @@ Each entry names what you can control. Pictures are in [`docs/gallery`](gallery/
 - **Electrolytic cells** ([picture](gallery/electrolysis.png)): molten salts, aqueous salts and electroplating, with bubbles and plating at the right electrodes. Set a current and time to get the mass plated in the key.
 
 ### Lab setups
-- **Reading instruments** ([picture](gallery/reading.png)): type `buret:23.46`, `cyl10:7.35`, `therm:24.6` and so on. The meniscus is drawn at the exact value. A pair like `buret:1.25:Initial, buret:23.46:Final` puts the volume delivered in the key. Test versions draw new random readings.
+- **Reading instruments** ([picture](gallery/reading.png)): type `buret:23.46`, `cyl10:7.35`, `therm:24.6` and so on. The meniscus is drawn at the exact value. A pair like `buret:1.25:Initial, buret:23.46:Final` puts the volume delivered in the key. Also `syringe:47.3` (gas syringe), `ruler:6.43`, `phmeter:4.37`, `balance:12.346`, and `displace:22.0:31.5` for water displacement before and after an object goes in ([picture](gallery/reading-more.png)). Test versions draw new random readings.
+- **Chromatography** ([picture](gallery/chromatography.png)): type lanes such as `Red: 0.72; Blue: 0.35; Mix: 0.35, 0.72`. Paper or TLC, with a ruler that starts at the baseline, the solvent front, and an optional developing chamber. Spots land on the nearest millimeter so students can measure them. The key gives each Rf and which standards are in each mixture.
 - **Lab setups** ([titration](gallery/lab-titration.png), [distillation](gallery/lab-distillation.png), [gas over water](gallery/lab-gas.png)): titration, coffee-cup calorimeter, filtration, distillation, gas collection over water, heating a hydrate in a crucible, and a glassware lineup. Labels can be names or letters.
 
 ## 7. Tips for test questions

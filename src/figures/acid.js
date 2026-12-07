@@ -37,14 +37,14 @@ function acidRender(p, S, W, H, cm) {
   const blockH = Math.max(...mols.map(m => (M.extent(m).h + 2.0) * U)); const shift = Math.max(0, (availH - blockH) / 2) * 0.85; const sTop = top + shift * 0.5, sH = availH - shift * 1.5;
   const fit = (t, size) => { const w = String(t).replace(/[_^{}]/g, '').length * size * 0.52; return w > cellW * 0.94 ? size * cellW * 0.94 / w : size; };
   let svg = title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : '';
-  const red = S.mode === 'color' ? '#c0262d' : '#000';
+  const red = S.mode === 'color' ? '#c0262d' : '#444';
   keys.forEach((k, i) => { const m = mols[i], st = M.structures(k, p.rule)[0]; const e = M.extent(m); const x0 = i * cellW + cellW / 2 - e.cx * U, y0 = sTop + sH / 2 + e.cy * U;
     let g = M.draw(m, st, x0, y0, U, S, {mode: p.lp ? 'complete' : 'nolp', fc: p.fc, fcCircle: true, brackets: false, atomScale: p.atomScale}).svg;
     const pt = j => [x0 + m.atoms[j][1] * U, y0 - m.atoms[j][2] * U]; const fsA = U * 0.36 * (p.atomScale || 1);
     const cx = m.atoms.reduce((s, a) => s + a[1], 0) / m.atoms.length, cy = m.atoms.reduce((s, a) => s + a[2], 0) / m.atoms.length; const cpt = [x0 + cx * U, y0 - cy * U];
     if (p.arrows && !isHX) ewArrows(m, st).forEach(([u, v]) => { const a = pt(u), b = pt(v); const d = Math.hypot(b[0] - a[0], b[1] - a[1]); const ux = (b[0] - a[0]) / d, uy = (b[1] - a[1]) / d; let nx = -uy, ny = ux;
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if ((mx + nx - cpt[0]) * nx + (my + ny - cpt[1]) * ny < 0 && Math.abs((mx - cpt[0]) * nx + (my - cpt[1]) * ny) > 1) { nx = -nx; ny = -ny; }
-      const off = fsA * 0.55, half = Math.min(d * 0.24, fsA * 0.9); g += CF.arrow(mx + nx * off - ux * half, my + ny * off - uy * half, mx + nx * off + ux * half, my + ny * off + uy * half, {c: red, w: Math.max(1, S.lw), hl: fsA * 0.32}); });
+      const off = fsA * (S.mode === 'color' ? 0.62 : 0.78), half = Math.min(d * 0.2, fsA * 0.8); g += CF.arrow(mx + nx * off - ux * half, my + ny * off - uy * half, mx + nx * off + ux * half, my + ny * off + uy * half, {c: red, w: Math.max(1, S.lw), hl: fsA * 0.32}); });
     if (p.arrows && isHX && HX[k]) { const ah = acidH(m); const a = pt(ah[0]), b = pt(ah[1]); const yb = Math.max(a[1], b[1]) + fsA * 1.1; g += CF.arrow(a[0], yb, b[0], yb, {c: red, w: Math.max(1, S.lw), hl: fsA * 0.3, both: true}) + text((a[0] + b[0]) / 2, yb + fsA * 0.75, `${HX[k].len} pm`, {fs: fsA * 0.45, a: 'middle', fill: red}); }
     if (p.delta) { const ah = acidH(m); if (ah) { const a = pt(ah[0]); g += text(a[0], a[1] - fsA * 0.85, 'δ+', {fs: fsA * 0.5, a: 'middle', fill: red, halo: true}); } }
     svg += `<g data-lid="m${i}"${CF.off['m' + i] ? ` transform="translate(${f(CF.off['m' + i][0])} ${f(CF.off['m' + i][1])})"` : ''}>${g}</g>`;

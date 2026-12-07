@@ -14,7 +14,7 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Mac app** | Open `ChemFig-Studio_x.y.z_universal.dmg` and drag the app to Applications | Not signed by Apple yet, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and choose **Open Anyway**. If that option doesn't appear, use the single file below instead. |
 | **Single file** | Double-click `dist/chemfig-studio.html` | Opens in Chrome, Edge, Safari or Firefox on any computer, including Chromebooks. Nothing to install. The file carries a lock that stops it from sending or loading anything. |
 
-## What it makes (version 0.3)
+## What it makes (version 0.4)
 
 | Figure | What you control |
 |---|---|
@@ -42,6 +42,12 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Reaction particles** | Before and after boxes for any balanced equation, with the limiting reactant and leftovers worked out, or an empty after box for students. |
 | **Precipitation beakers** | The AP-style picture: two solutions, then the mixture with the solid at the bottom and the spectator and excess ions left in solution. Uses the solubility rules and gives the net ionic equation in the key. |
 | **Hydrated ions** | Water molecules around cations and anions with the correct orientation, ion–dipole lines and partial charges. |
+| **Lewis structures** | About 95 molecules and ions, found by a search that keeps the smallest formal charges (or octets only). All resonance structures, circled formal charges, brackets for ions, or incomplete versions with lone pairs or multiple bonds left out for students. |
+| **VSEPR shapes** | Wedge and dash drawings for every AP shape, lone pairs as lobes or dots, electron-domain geometry beside the shape, bond angles, bond dipole arrows, the net dipole and partial charges. |
+| **Intermolecular forces** | Hydrogen bonds from H to a lone pair, dipole–dipole, ion–dipole, dipole–induced dipole and London dispersion between real structures. Hydrogen-bonded clusters and chains, or a row of pairs to compare. |
+| **Acid strength and structure** | Hypohalous acids, chlorine oxyacids, chloroacetic acids, hydrogen halides drawn to scale, with electron-withdrawing arrows, Ka or pKa, and a trend arrow. Shuffle for "rank these acids". |
+| **Organic molecules** | About 45 AP-level compounds or any SMILES, as structural, condensed or skeletal formulas (or all three), with functional groups boxed and named. |
+| **Types of solids** | Ionic lattices (flat or 3D), metals in a sea of electrons, substitutional and interstitial alloys, diamond, graphite, SiO₂, molecular solids and hydrates, alone or as lettered panels for "which is which". |
 
 Every figure can:
 

@@ -39,7 +39,7 @@ function metallicPanel(b, p, S, r) { const [q, rad] = METALS[p.metal] || METALS.
   const ne = Math.round(sites.length * q * p.eFrac); const rng = r; const rc = rad * s * 0.78, er = Math.max(S.fs * 0.32, d * s * 0.1); const pick = [];
   const bx0 = rx0 + er, bx1 = rx0 + rw - er, by0 = ry0 + er, by1 = ry0 + rh - er;
   for (let t = 0; t < 4000 && pick.length < ne; t++) { const x = bx0 + rng() * (bx1 - bx0), y = by0 + rng() * (by1 - by0); if (sites.some(([sx2, sy2]) => Math.hypot(x - sx2, y - sy2) < rc + er * 0.9)) continue; if (pick.some(([px, py]) => Math.hypot(x - px, y - py) < er * 2)) continue; pick.push([x, y]); }
-  const ec = S.mode === 'color' ? '#1f4fa3' : '#000'; pick.forEach(([x, y]) => { const jx = 0, jy = 0; g += p.eStyle === 'dot' ? `<circle cx="${f(x + jx)}" cy="${f(y + jy)}" r="${f(Math.max(1.4, d * s * 0.06))}" fill="${ec}"/>` : text(x + jx, y + jy + S.fs * 0.25, 'e^{−}', {fs: Math.min(S.fs * 0.8, d * s * 0.26), a: 'middle', rich: true, fill: ec}); });
+  const ec = S.mode === 'color' ? '#1f4fa3' : '#000'; pick.forEach(([x, y]) => { const jx = 0, jy = 0; g += p.eStyle === 'dot' ? `<circle cx="${f(x + jx)}" cy="${f(y + jy)}" r="${f(Math.max(1.4, d * s * 0.06))}" fill="${ec}"/>` : text(x + jx, y + jy + S.fs * 0.25, 'e^{−}', {fs: Math.min(S.fs * 0.8, d * s * 0.26), a: 'middle', rich: true, c: ec}); });
   return {svg: g, key: [[p.metal, `${p.metal}^{${qstr(q)}} cation`]], pal, extra: 'sea of delocalized electrons'}; }
 function packPanel(b, p, S, r, inter) { const [H1, r1, H2, r2] = inter ? INTER[p.inter] || INTER.steel : SUBST[p.subst] || SUBST.brass; const pal = P.palette(S, [H1, H2]); const cols = p.cols + 1, rows = p.rows;
   let g = ''; if (!inter) { const d = 2 * r1; const s = Math.min(b.w / (cols * d + d * 0.6), b.h / ((rows - 1) * 0.866 * d + 2 * Math.max(r1, r2))); const W = (cols - 0.5) * d * s, Hh = (rows - 1) * 0.866 * d * s; const x0 = b.x + (b.w - W) / 2 + d * s / 2, y0 = b.y + (b.h - Hh) / 2;
@@ -75,7 +75,7 @@ function graphitePanel(b, p, S) { const layers = 3; const pts = [], bonds = []; 
   items.sort((u, v) => u.z - v.z).forEach(it => { g += it.s; });
   // dashed lines between layers
   const ex = [[0, 0, 0], [3.4, 0, 0.8]]; ex.forEach(([x, , z]) => { for (let L = 0; L < layers - 1; L++) { const a = project([x, L * 3 + 0.25, z], 0.25, 0.32), c = project([x, (L + 1) * 3 - 0.25, z], 0.25, 0.32); g += `<line x1="${f(F.ox + a[0] * F.s)}" y1="${f(F.oy + a[1] * F.s)}" x2="${f(F.ox + c[0] * F.s)}" y2="${f(F.oy + c[1] * F.s)}" stroke="${S.mode === 'color' ? '#1f5fbf' : '#000'}" stroke-width="${f(S.lw)}" stroke-dasharray="${f(S.lw * 2.5)} ${f(S.lw * 2)}"/>`; } });
-  if (p.notes) { const a = project([3.4, 1.5, 0.8], 0.25, 0.32); g += text(b.x + b.w, F.oy + a[1] * F.s + S.fs * 0.3, 'weak forces between layers', {a: 'end', fs: S.fs * 0.8, fill: S.mode === 'color' ? '#1f5fbf' : '#000', halo: true}); }
+  if (p.notes) { const a = project([3.4, 1.5, 0.8], 0.25, 0.32); g += text(b.x + b.w, F.oy + a[1] * F.s + S.fs * 0.3, 'weak forces between layers', {a: 'end', fs: S.fs * 0.8, c: S.mode === 'color' ? '#1f5fbf' : '#000', halo: true}); }
   return {svg: g, key: [['C', 'C atom']], pal, extra: 'layers of hexagonal rings; layers slide past each other'}; }
 function sio2Panel(b, p, S) { const cols = p.cols, rows = p.rows; const pal = P.palette(S, ['Si', 'O']); const d = 1; const s = Math.min(b.w / (cols * d), b.h / (rows * d)); const x0 = b.x + (b.w - (cols - 1) * d * s) / 2, y0 = b.y + (b.h - (rows - 1) * d * s) / 2; const lw = Math.max(1, S.lw * 1.3);
   let g = ''; for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const x = x0 + j * d * s, y = y0 + i * d * s; [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([dx, dy]) => { const ex = x + dx * d * s * 0.5, ey = y + dy * d * s * 0.5; g += `<line x1="${f(x)}" y1="${f(y)}" x2="${f(ex)}" y2="${f(ey)}" stroke="#444" stroke-width="${f(lw)}"/>`; }); }
@@ -107,7 +107,7 @@ function solidsRender(p, S, W, H, cm) {
     facts.push(`${p.caption === 'letter' ? '(' + 'ABCDEFGHI'[i] + ') ' : ''}${caption(k, p).replace(/_/g, '')}${out.extra ? ': ' + out.extra : ''}`);
     if (keyH) { let kx = W / 2; const items = out.key.map(([e, lab]) => ({e, lab, w: CF.richW(CF.richSegs(lab, true), fs * 0.9) + fs * 1.6})); const tot = items.reduce((s2, it) => s2 + it.w + fs, -fs) + (out.extra ? CF.richW(CF.richSegs(out.extra, true), fs * 0.85) + fs * 1.5 : 0); kx = Math.max(fs, (W - tot) / 2); const ky = H - keyH / 2;
       items.forEach(it => { if (out.species) svg += P.draw(P.species(it.e), kx + fs * 0.5, ky, fs * 0.42, 0, out.pal, S, {charges: 'none'}); else svg += ball(kx + fs * 0.5, ky, fs * 0.5, it.e, out.pal, S, {}); svg += text(kx + fs * 1.3, ky + fs * 0.32, it.lab, {fs: fs * 0.9, rich: 'auto'}); kx += it.w + fs; });
-      if (out.extra) svg += text(kx + fs * 0.5, ky + fs * 0.32, out.extra, {fs: fs * 0.85, fill: S.mute}); } });
+      if (out.extra) svg += text(kx + fs * 0.5, ky + fs * 0.32, out.extra, {fs: fs * 0.85, c: S.mute}); } });
   return {body: svg, facts, key: facts.join(' | ')};
 }
 CF.register({

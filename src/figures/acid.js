@@ -45,13 +45,13 @@ function acidRender(p, S, W, H, cm) {
     if (p.arrows && !isHX) ewArrows(m, st).forEach(([u, v]) => { const a = pt(u), b = pt(v); const d = Math.hypot(b[0] - a[0], b[1] - a[1]); const ux = (b[0] - a[0]) / d, uy = (b[1] - a[1]) / d; let nx = -uy, ny = ux;
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if ((mx + nx - cpt[0]) * nx + (my + ny - cpt[1]) * ny < 0 && Math.abs((mx - cpt[0]) * nx + (my - cpt[1]) * ny) > 1) { nx = -nx; ny = -ny; }
       const off = fsA * (S.mode === 'color' ? 0.62 : 0.78), half = Math.min(d * 0.2, fsA * 0.8); g += CF.arrow(mx + nx * off - ux * half, my + ny * off - uy * half, mx + nx * off + ux * half, my + ny * off + uy * half, {c: red, w: Math.max(1, S.lw), hl: fsA * 0.32}); });
-    if (p.arrows && isHX && HX[k]) { const ah = acidH(m); const a = pt(ah[0]), b = pt(ah[1]); const yb = Math.max(a[1], b[1]) + fsA * 1.1; g += CF.arrow(a[0], yb, b[0], yb, {c: red, w: Math.max(1, S.lw), hl: fsA * 0.3, both: true}) + text((a[0] + b[0]) / 2, yb + fsA * 0.75, `${HX[k].len} pm`, {fs: fsA * 0.45, a: 'middle', fill: red}); }
-    if (p.delta) { const ah = acidH(m); if (ah) { const a = pt(ah[0]); g += text(a[0], a[1] - fsA * 0.85, 'δ+', {fs: fsA * 0.5, a: 'middle', fill: red, halo: true}); } }
+    if (p.arrows && isHX && HX[k]) { const ah = acidH(m); const a = pt(ah[0]), b = pt(ah[1]); const yb = Math.max(a[1], b[1]) + fsA * 1.1; g += CF.arrow(a[0], yb, b[0], yb, {c: red, w: Math.max(1, S.lw), hl: fsA * 0.3, both: true}) + text((a[0] + b[0]) / 2, yb + fsA * 0.75, `${HX[k].len} pm`, {fs: fsA * 0.45, a: 'middle', c: red}); }
+    if (p.delta) { const ah = acidH(m); if (ah) { const a = pt(ah[0]); g += text(a[0], a[1] - fsA * 0.85, 'δ+', {fs: fsA * 0.5, a: 'middle', c: red, halo: true}); } }
     svg += `<g data-lid="m${i}"${CF.off['m' + i] ? ` transform="translate(${f(CF.off['m' + i][0])} ${f(CF.off['m' + i][1])})"` : ''}>${g}</g>`;
     const tx = i * cellW + cellW / 2; let ty = sTop + sH + fs * 1.3;
     svg += text(tx, ty, p.names === 'name' ? M.LIB[k].name : M.label(M.LIB[k].f), {fs, a: 'middle', rich: 'auto', id: 'n' + i, b: true}); ty += fs * 1.35;
     if (p.ka !== 'none') { svg += text(tx, ty, kaText(k, p.ka), {fs: fit(kaText(k, p.ka), fs * 0.85), a: 'middle', rich: 'auto', id: 'k' + i}); ty += fs * 1.35; }
-    if (p.extra && p.series !== 'custom') svg += text(tx, ty, ser.extra(k), {fs: fit(ser.extra(k), fs * 0.8), a: 'middle', fill: S.mute, id: 'e' + i});
+    if (p.extra && p.series !== 'custom') svg += text(tx, ty, ser.extra(k), {fs: fit(ser.extra(k), fs * 0.8), a: 'middle', c: S.mute, id: 'e' + i});
   });
   if (arrowH) { const y = sTop + sH + capH + arrowH * 0.62; const l = cellW * 0.35, r = W - cellW * 0.35; const asc = p.order !== 'desc';
     svg += CF.arrow(asc ? l : r, y, asc ? r : l, y, {w: S.lw * 1.4, hl: fs * 0.8}) + text(W / 2, y - fs * 0.45, p.trendLabel || 'Increasing acid strength', {fs: fs * 0.9, a: 'middle', halo: true, id: 'trend'}); }

@@ -69,7 +69,7 @@ function galvanic(p, S, W, H, cm) {
   g += meter;
   // electron flow along the wire
   if (p.eFlow) { const dir = anodeLeft ? 1 : -1; const y = wireY - fs * 0.9; const x1 = mx - meterR - bw * 0.85, x2 = mx + meterR + bw * 0.85; const ec = S.mode === 'color' ? '#1f4fa3' : '#000';
-    [[x1, mx - meterR - fs * 0.6], [mx + meterR + fs * 0.6, x2]].forEach(([a, b]) => { const s0 = dir > 0 ? a : b, s1 = dir > 0 ? b : a; g += CF.arrow(s0, y, s1, y, {w: S.lw * 1.1, hl: fs * 0.55, c: ec}) + text((a + b) / 2, y - fs * 0.35, 'e^{−}', {fs: fs * 0.85, a: 'middle', rich: true, fill: ec}); }); }
+    [[x1, mx - meterR - fs * 0.6], [mx + meterR + fs * 0.6, x2]].forEach(([a, b]) => { const s0 = dir > 0 ? a : b, s1 = dir > 0 ? b : a; g += CF.arrow(s0, y, s1, y, {w: S.lw * 1.1, hl: fs * 0.55, c: ec}) + text((a + b) / 2, y - fs * 0.35, 'e^{−}', {fs: fs * 0.85, a: 'middle', rich: true, c: ec}); }); }
   // anode and cathode labels, solutions, half reactions
   [A, Bc].forEach((s, i) => { const isAn = s.k === an; const cx = s.x + bw / 2; let ty = by + bh + fs * 1.25;
     if (p.solLabels) { g += text(cx, ty, `${p.showConc ? s.conc + ' M ' : ''}${saltOf(s.k, p.anion)}(aq)`, {fs: fs * 0.9, a: 'middle', rich: 'auto', id: 's' + i}); ty += fs * 1.4; }
@@ -114,16 +114,16 @@ function electrolytic(p, S, W, H, cm) {
   g += `<line x1="${f(px - pw / 2)}" y1="${f(py)}" x2="${f(Math.min(L1, S1))}" y2="${f(py)}" stroke="#000" stroke-width="${f(lw)}"/><line x1="${f(Math.max(L1, S1))}" y1="${f(py)}" x2="${f(px + pw / 2)}" y2="${f(py)}" stroke="#000" stroke-width="${f(lw)}"/>`;
   g += `<line x1="${f(L1)}" y1="${f(py - long / 2)}" x2="${f(L1)}" y2="${f(py + long / 2)}" stroke="#000" stroke-width="${f(lw)}"/><line x1="${f(S1)}" y1="${f(py - short / 2)}" x2="${f(S1)}" y2="${f(py + short / 2)}" stroke="#000" stroke-width="${f(lw * 2.2)}"/>`;
   g += text(L1 + (plusLeft ? -1 : 1) * fs * 0.6, py - fs * 0.8, '+', {fs, a: 'middle', b: true}) + text(S1 + (plusLeft ? 1 : -1) * fs * 0.6, py - fs * 0.8, '−', {fs, a: 'middle', b: true});
-  if (p.supplyLabel) g += text(px, py + fs * 1.9, p.Emin && E.Emin ? `power supply (> ${E.Emin.toFixed(2)} V)` : 'power supply', {fs: fs * 0.75, a: 'middle', fill: S.mute, halo: true});
+  if (p.supplyLabel) g += text(px, py + fs * 1.9, p.Emin && E.Emin ? `power supply (> ${E.Emin.toFixed(2)} V)` : 'power supply', {fs: fs * 0.75, a: 'middle', c: S.mute, halo: true});
   if (p.eFlow) { const ec = S.mode === 'color' ? '#1f4fa3' : '#000'; const y = py - fs * 1.9; const aX = Math.min(xA, xC), bX = Math.max(xA, xC);
     // electrons leave the anode toward the + terminal, and leave the − terminal toward the cathode
     const segL = [aX + fs * 0.3, px - pw / 2 - fs * 0.3], segR = [px + pw / 2 + fs * 0.3, bX - fs * 0.3];
     if (anodeLeft) { g += CF.arrow(segL[0], y, segL[1], y, {w: S.lw * 1.1, hl: fs * 0.55, c: ec}) + CF.arrow(segR[0], y, segR[1], y, {w: S.lw * 1.1, hl: fs * 0.55, c: ec}); }
     else { g += CF.arrow(segL[1], y, segL[0], y, {w: S.lw * 1.1, hl: fs * 0.55, c: ec}) + CF.arrow(segR[1], y, segR[0], y, {w: S.lw * 1.1, hl: fs * 0.55, c: ec}); }
-    g += text((segL[0] + segL[1]) / 2, y - fs * 0.35, 'e^{−}', {fs: fs * 0.85, a: 'middle', rich: true, fill: ec}) + text((segR[0] + segR[1]) / 2, y - fs * 0.35, 'e^{−}', {fs: fs * 0.85, a: 'middle', rich: true, fill: ec}); }
+    g += text((segL[0] + segL[1]) / 2, y - fs * 0.35, 'e^{−}', {fs: fs * 0.85, a: 'middle', rich: true, c: ec}) + text((segR[0] + segR[1]) / 2, y - fs * 0.35, 'e^{−}', {fs: fs * 0.85, a: 'middle', rich: true, c: ec}); }
   if (p.roles !== 'none') { [[xA, true], [xC, false]].forEach(([x, isAn], i) => { const left = x < W / 2; const tx = left ? bx - fs * 0.7 : bx + bw + fs * 0.7; const ly0 = by + fs * 0.6; const t = p.roles === 'blank' ? '______' : `${isAn ? 'Anode' : 'Cathode'}${p.signs ? (isAn ? ' (+)' : ' (−)') : ''}`;
-      g += text(tx, ly0, t, {fs: fs * 0.9, a: left ? 'end' : 'start', b: true, id: 'r' + i}); if (p.roles === 'full') g += text(tx, ly0 + fs * 1.15, isAn ? 'oxidation' : 'reduction', {fs: fs * 0.8, a: left ? 'end' : 'start', fill: S.mute});
-      if (p.products && p.productLabels) g += text(tx, ly0 + fs * (p.roles === 'full' ? 2.3 : 1.15), (isAn ? E.an[0] : E.cat[0]).replace(' on the object', ''), {fs: fs * 0.85, a: left ? 'end' : 'start', rich: 'auto', fill: S.mode === 'color' ? '#1f5fbf' : '#000'}); }); }
+      g += text(tx, ly0, t, {fs: fs * 0.9, a: left ? 'end' : 'start', b: true, id: 'r' + i}); if (p.roles === 'full') g += text(tx, ly0 + fs * 1.15, isAn ? 'oxidation' : 'reduction', {fs: fs * 0.8, a: left ? 'end' : 'start', c: S.mute});
+      if (p.products && p.productLabels) g += text(tx, ly0 + fs * (p.roles === 'full' ? 2.3 : 1.15), (isAn ? E.an[0] : E.cat[0]).replace(' on the object', ''), {fs: fs * 0.85, a: left ? 'end' : 'start', rich: 'auto', c: S.mode === 'color' ? '#1f5fbf' : '#000'}); }); }
   if (p.solLabels) g += text(W / 2, by + bh + fs * (E.molten && p.heat ? 2.7 : 1.2), E.sol, {fs: fs * 0.9, a: 'middle', rich: 'auto', id: 'sol'});
   if (p.halfEqs) { const ty = H - eqH + fs * 1.0; g += text(W * 0.27, ty, (anodeLeft ? E.an : E.cat)[1], {fs: Math.min(fs * 0.82, W * 0.45 / 26), a: 'middle', rich: 'auto'}) + text(W * 0.73, ty, (anodeLeft ? E.cat : E.an)[1], {fs: Math.min(fs * 0.82, W * 0.45 / 26), a: 'middle', rich: 'auto'}); }
   g += B.front;

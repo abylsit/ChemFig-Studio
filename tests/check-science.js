@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {console, Math, JSON, Map, Set, Array, Object, String, Number, TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer};
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['core.js', 'controls.js', 'particles.js', 'molecules.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js', 'figures/periodic.js', 'figures/calor.js', 'figures/pbox.js', 'figures/precip.js', 'figures/lewis.js', 'figures/imf.js', 'figures/acid.js', 'figures/organic.js', 'figures/solids.js', 'figures/electrochem.js'])
+for (const f of ['core.js', 'controls.js', 'particles.js', 'molecules.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js', 'figures/periodic.js', 'figures/calor.js', 'figures/pbox.js', 'figures/precip.js', 'figures/lewis.js', 'figures/imf.js', 'figures/acid.js', 'figures/organic.js', 'figures/solids.js', 'figures/electrochem.js', 'figures/reading.js', 'figures/lab.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, {filename: f});
 const CF = ctx.CF; let fail = 0;
 const near = (name, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${(+got).toFixed(3)} (expected ${want} ± ${tol})`); };
@@ -91,5 +91,8 @@ near('ether vapor pressure at 20 °C (mmHg, real ~440)', V.vp(26.5, 34.6, 20) * 
 { const T = CF.figs.echem.test; const c1 = T.cellCalc('zn', 'cu', {cAn: 1, cCa: 1}); near('Zn/Cu E°cell 1.10 V', c1.Ec, 1.10, 0.001); near('Zn/Cu ΔG° -212 kJ', c1.dG, -212.3, 0.5); near('Zn/Cu n = 2', c1.n, 2, 0);
   const c2 = T.cellCalc('ni', 'ag', {cAn: 1, cCa: 0.1}); near('Ni/Ag n = 2', c2.n, 2, 0); near('Ni/Ag Nernst with 0.1 M Ag+', c2.E, 1.05 - 0.05916, 0.002);
   const c3 = T.cellCalc('al', 'cu', {cAn: 1, cCa: 1}); near('Al/Cu n = 6', c3.n, 6, 0); near('Al/Cu E° 2.00 V', c3.Ec, 2.00, 0.001); }
+{ const T = CF.figs.reading.test; const r = CF.rng(5); for (let i = 0; i < 20; i++) { const v = T.randomValue('buret', r); if (Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 || v < 0 || v > 50) { near('buret random value on the 0.01 grid', v, -1, 0); break; } }
+  near('parse set', T.parseSet('buret:1.25:Initial, cyl10:7.35').length, 2, 0); }
+{ const S = {mode: 'color', fs: 10, lw: 1.25, mute: '#555'}; ['titration', 'calorimeter', 'filtration', 'distillation', 'gasover', 'crucible', 'glassware'].forEach(sc => { const o = CF.figs.lab.render({...CF.figs.lab.defaults, scene: sc}, S, 360, 234, {titleMode: 'none'}); near('lab ' + sc + ' draws', o.body.length > 800 && !/NaN|undefined/.test(o.body) ? 1 : 0, 1, 0); }); }
 console.log(fail ? `${fail} check(s) failed` : 'All science checks passed');
 process.exit(fail ? 1 : 0);

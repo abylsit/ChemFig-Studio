@@ -103,7 +103,7 @@ function drawScene(sc, X0, Y0, U, S, p, lid) { // X0,Y0: screen point of world o
     const id = `cl${lid}${ci}`; under += `<defs><radialGradient id="${id}" cx="0.5" cy="0.5" r="0.5" fx="0.82" fy="0.5"><stop offset="0" stop-color="${col ? '#6f8fd8' : '#555'}" stop-opacity="0.75"/><stop offset="1" stop-color="${col ? '#6f8fd8' : '#555'}" stop-opacity="0.06"/></radialGradient></defs>`;
     under += `<ellipse cx="${f(sx(cx))}" cy="${f(sy(cy))}" rx="${f(rx * U)}" ry="${f(ry * U)}" fill="url(#${id})" stroke="${col ? '#6f8fd8' : '#777'}" stroke-width="${f(lw * 0.6)}" stroke-dasharray="${f(lw * 2)} ${f(lw * 2)}"/>`;
     if (p.deltas) { const dx = rx * 0.72 * U, dy = ry * 0.72 * U; over += text(sx(cx) - dx, sy(cy) - dy + fs * 0.2, 'δ+', {fs: fs * 0.6, a: 'middle', halo: true}) + text(sx(cx) + dx, sy(cy) - dy + fs * 0.2, 'δ−', {fs: fs * 0.6, a: 'middle', halo: true}); }
-    if (p.cloudCaps) over += text(sx(cx), sy(cy - ry) + fs * 0.9, c.cap, {fs: fs * 0.5, a: 'middle', fill: S.mute}); });
+    if (p.cloudCaps) over += text(sx(cx), sy(cy - ry) + fs * 0.9, c.cap, {fs: fs * 0.5, a: 'middle', c: S.mute}); });
   sc.items.forEach(P => { if (P.type === 'mol') { g += M.draw(P.m, P.st, X0, Y0, U, S, {mode: p.lp ? 'complete' : 'nolp', fc: false, brackets: false, atomScale: p.atomScale}).svg; return; }
     const x = sx(P.x), y = sy(P.y), r = P.r * U;
     if (P.type === 'ion') { const fill = col ? (P.q > 0 ? '#cfe0ff' : '#ffd8cc') : '#fff'; g += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fill}" stroke="#000" stroke-width="${f(lw)}"/>` + `<text x="${f(x)}" y="${f(y + fs * 0.3)}" text-anchor="middle" font-size="${f(fs * 0.85)}">${P.el}<tspan dy="${f(-fs * 0.38)}" font-size="${f(fs * 0.55)}">${M.qs(P.q)}</tspan></text>`; }
@@ -113,11 +113,11 @@ function drawScene(sc, X0, Y0, U, S, p, lid) { // X0,Y0: screen point of world o
     const sa = L.from === 'edge' ? fs * 0.15 : r0, sb = r0; a = [a[0] + u[0] * sa, a[1] + u[1] * sa]; b = [b[0] - u[0] * sb, b[1] - u[1] * sb];
     if (L.t === 'ldf' || L.t === 'did') return;
     g += `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${linkC}" stroke-width="${f(lw * 1.2)}" stroke-dasharray="${f(lw * (L.t === 'hb' ? 1.2 : 3))} ${f(lw * 2.2)}" stroke-linecap="round"/>`;
-    if (p.linkLabels && i === 0) { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; let an = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; if (an > 90) an -= 180; if (an < -90) an += 180; const ar = an * Math.PI / 180; over += `<g transform="translate(${f(mx - Math.sin(ar) * fs * 0.85)} ${f(my + Math.cos(ar) * fs * 0.85)}) rotate(${f(an)})">` + text(0, 0, {hb: 'hydrogen bond', dd: 'dipole–dipole', id: 'ion–dipole', ii: 'ion–ion'}[L.t] || '', {fs: fs * 0.5, a: 'middle', fill: linkC, halo: true}) + '</g>'; } });
+    if (p.linkLabels && i === 0) { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; let an = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; if (an > 90) an -= 180; if (an < -90) an += 180; const ar = an * Math.PI / 180; over += `<g transform="translate(${f(mx - Math.sin(ar) * fs * 0.85)} ${f(my + Math.cos(ar) * fs * 0.85)}) rotate(${f(an)})">` + text(0, 0, {hb: 'hydrogen bond', dd: 'dipole–dipole', id: 'ion–dipole', ii: 'ion–ion'}[L.t] || '', {fs: fs * 0.5, a: 'middle', c: linkC, halo: true}) + '</g>'; } });
   if (p.deltas) { const bondDirs = (x, y) => { const out = []; sc.items.forEach(P => { if (P.type !== 'mol') return; P.m.atoms.forEach((q, i) => { if (Math.hypot(q[1] - x, q[2] - y) > 1e-6) return; M.neighbors(P.m, i).forEach(([j]) => out.push(Math.atan2(-(P.m.atoms[j][2] - y), P.m.atoms[j][1] - x))); if (p.lp) { const pts = P.m.atoms.map(a => ({x: a[1], y: -a[2]})); M.lpSlots(pts, P.m, i, P.st.lps[i]).forEach(a => out.push(a)); } }); }); return out; };
     sc.deltas.forEach(D => { const used = bondDirs(D.x, D.y); if (D.ref) used.push(Math.atan2(-(D.ref[1] - D.y), D.ref[0] - D.x)); let best = -Math.PI / 2, bd = -1;
       [-90, -45, -135, 0, 180, 45, 135, 90].forEach((dg, ci) => { const a = dg * Math.PI / 180; let m = 9; used.forEach(u => { const x = Math.abs(Math.atan2(Math.sin(a - u), Math.cos(a - u))); if (x < m) m = x; }); if (m - ci * 0.02 > bd) { bd = m - ci * 0.02; best = a; } });
-      const r = fs * 1.0; over += text(sx(D.x) + Math.cos(best) * r, sy(D.y) + Math.sin(best) * r + fs * 0.2, 'δ' + D.s, {fs: fs * 0.6, a: 'middle', fill: col ? (D.s === '+' ? '#1f5fbf' : '#c0262d') : '#000', halo: true}); }); }
+      const r = fs * 1.0; over += text(sx(D.x) + Math.cos(best) * r, sy(D.y) + Math.sin(best) * r + fs * 0.2, 'δ' + D.s, {fs: fs * 0.6, a: 'middle', c: col ? (D.s === '+' ? '#1f5fbf' : '#c0262d') : '#000', halo: true}); }); }
   return under + g + over;
 }
 function parsePairs(s) { return String(s || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean).map(t => { const [a, b] = t.split('/').map(x => x.trim()); return [a, b || a]; }).filter(([a, b]) => kind(a) && kind(b)); }
@@ -138,7 +138,7 @@ function imfRender(p, S, W, H, cm) {
     const lab = `${nm(sc.a)}${p.scene === 'pair' || p.scene === 'compare' ? ' and ' + nm(sc.b) : ''}`;
     const cx = col * cellW + cellW / 2; const capY = cy0 + cellH + fs * 1.15;
     if (p.caption !== 'none') { svg += text(cx, capY, p.caption === 'pair' ? lab : FORCE[sc.force], {fs, a: 'middle', rich: 'auto', b: p.caption !== 'pair', id: 'c' + i});
-      if (p.caption === 'all') svg += text(cx, capY + fs * 1.3, (n > 1 ? '' : lab + ': ') + sc.all.map(x => FORCE[x].toLowerCase()).join(', '), {fs: fs * 0.78, a: 'middle', rich: 'auto', fill: S.mute, id: 'd' + i}); }
+      if (p.caption === 'all') svg += text(cx, capY + fs * 1.3, (n > 1 ? '' : lab + ': ') + sc.all.map(x => FORCE[x].toLowerCase()).join(', '), {fs: fs * 0.78, a: 'middle', rich: 'auto', c: S.mute, id: 'd' + i}); }
   });
   const facts = scenes.map(sc => `${nm(sc.a).replace(/[_{}^]/g, '')} with ${nm(sc.b).replace(/[_{}^]/g, '')}: strongest ${FORCE[sc.force].toLowerCase()}; all forces present: ${sc.all.map(x => FORCE[x].toLowerCase()).join(', ')}`);
   return {body: svg, facts, key: facts.join(' | ')};

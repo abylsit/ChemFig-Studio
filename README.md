@@ -14,7 +14,7 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Mac app** | Open `ChemFig-Studio_x.y.z_universal.dmg` and drag the app to Applications | Not signed by Apple yet, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and choose **Open Anyway**. If that option doesn't appear, use the single file below instead. |
 | **Single file** | Double-click `dist/chemfig-studio.html` | Opens in Chrome, Edge, Safari or Firefox on any computer, including Chromebooks. Nothing to install. The file carries a lock that stops it from sending or loading anything. |
 
-## What it makes (version 0.4)
+## What it makes (version 0.5)
 
 | Figure | What you control |
 |---|---|
@@ -48,6 +48,9 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Acid strength and structure** | Hypohalous acids, chlorine oxyacids, chloroacetic acids, hydrogen halides drawn to scale, with electron-withdrawing arrows, Ka or pKa, and a trend arrow. Shuffle for "rank these acids". |
 | **Organic molecules** | About 45 AP-level compounds or any SMILES, as structural, condensed or skeletal formulas (or all three), with functional groups boxed and named. |
 | **Types of solids** | Ionic lattices (flat or 3D), metals in a sea of electrons, substitutional and interstitial alloys, diamond, graphite, SiO₂, molecular solids and hydrates, alone or as lettered panels for "which is which". |
+| **Electrochemical cells** | Galvanic cells from 19 half-cells with the anode chosen from E°, salt bridge ion flow, electron flow, voltmeter or bulb, cell notation, E°cell, ΔG°, K and the Nernst voltage in the key. Electrolytic cells for molten and aqueous salts and electroplating, with bubbles and plating at the right electrodes and the mass plated for any current and time. |
+| **Reading instruments** | Close-ups of a buret, graduated cylinders and thermometers with the meniscus at any value. Initial and final buret readings give the volume delivered in the key; random readings on each form. |
+| **Lab setups** | Titration, coffee-cup calorimeter, gravity filtration, simple distillation, collecting a gas over water, heating a hydrate in a crucible, and a glassware lineup, labeled with names or letters. |
 
 Every figure can:
 

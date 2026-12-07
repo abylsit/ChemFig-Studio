@@ -167,7 +167,7 @@ function drawMol(B, mode, X0, Y0, U, S, p, gid) { const {G, pos} = B; const fs =
       if (p.groups === 'label') { const fl = Math.max(fs * 0.5, S.fs * 0.62); const w = name.length * fl * 0.56, h = fl * 1.15; const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
         const cands = [[mx, y0 - fl * 0.35], [mx, y1 + fl * 1.05], [x0 - w / 2 - fl * 0.3, my + fl * 0.35], [x1 + w / 2 + fl * 0.3, my + fl * 0.35], [mx, y0 - fl * 1.5], [mx, y1 + fl * 2.2]];
         const pick = cands.find(([cx, cy]) => !hit([cx - w / 2, cy - h * 0.8, cx + w / 2, cy + h * 0.2])) || cands[0]; obst.push([pick[0] - w / 2, pick[1] - h * 0.8, pick[0] + w / 2, pick[1] + h * 0.2]);
-        labs += text(pick[0], pick[1], name, {fs: fl, a: 'middle', fill: col ? c : '#000', halo: true, b: true}); } }); }
+        labs += text(pick[0], pick[1], name, {fs: fl, a: 'middle', c: col ? c : '#000', halo: true, b: true}); } }); }
   return hi + g + labs; }
 function orgRender(p, S, W, H, cm) {
   const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.6; const capH = (p.names !== 'none' ? fs * (p.names === 'both' ? 3.0 : 1.9) : fs * 0.4) + (p.form === 'three' ? fs * 1.3 : 0);
@@ -181,14 +181,14 @@ function orgRender(p, S, W, H, cm) {
   let svg = title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : '';
   const facts = [];
   cells.forEach((c, i) => { const col = i % cols, row = Math.floor(i / cols); const cx = col * cw + cw / 2, cy = top + row * (ch + capH) + ch / 2;
-    if (!c.B) { svg += text(cx, cy, c.err, {fs, a: 'middle', fill: '#c0262d'}); return; }
+    if (!c.B) { svg += text(cx, cy, c.err, {fs, a: 'middle', c: '#c0262d'}); return; }
     let g; if (c.md === 'condensed') { g = text(cx, cy + fs * 0.4, ext[i].t, {fs: Math.min(U * 0.42 * 1.25, cw / (ext[i].t.length * 0.62)), a: 'middle', rich: 'auto'}); }
     else { const e = ext[i].e; const X0 = cx - ((e.x0 + e.x1) / 2) * U, Y0 = cy + ((e.y0 + e.y1) / 2) * U - (p.groups === 'label' ? U * 0.25 : 0); g = drawMol(c.B, c.md, X0, Y0, U, S, p, i); }
     svg += `<g data-lid="o${i}"${CF.off['o' + i] ? ` transform="translate(${f(CF.off['o' + i][0])} ${f(CF.off['o' + i][1])})"` : ''}>${g}</g>`;
     const formula = hill(c.B.G); const nm = c.m.name || formula; const capY = cy + ch / 2 + fs * 1.2;
-    if (p.form === 'three' && mols.length === 1) svg += text(cx, capY, {structural: 'Structural formula', condensed: 'Condensed formula', skeletal: 'Skeletal (line) formula'}[c.md], {fs: fs * 0.9, a: 'middle', fill: S.mute, id: 'm' + i});
+    if (p.form === 'three' && mols.length === 1) svg += text(cx, capY, {structural: 'Structural formula', condensed: 'Condensed formula', skeletal: 'Skeletal (line) formula'}[c.md], {fs: fs * 0.9, a: 'middle', c: S.mute, id: 'm' + i});
     if (p.names !== 'none' && (p.form !== 'three' || mols.length > 1 || i === 1)) { const yy = capY + (p.form === 'three' && mols.length === 1 ? fs * 1.3 : 0); const t = p.names === 'name' ? nm : p.names === 'formula' ? formula : p.names === 'both' ? nm : '';
-      if (p.form === 'three' && mols.length > 1 && c.md !== 'condensed') return; const fz = Math.min(fs, cw * 0.95 / (String(t).length * 0.52)); svg += text(cx, yy, t, {fs: fz, a: 'middle', rich: p.names === 'formula' ? 'auto' : false, id: 'n' + i}); if (p.names === 'both') svg += text(cx, yy + fs * 1.25, formula, {fs: fs * 0.85, a: 'middle', rich: 'auto', fill: S.mute, id: 'f' + i}); }
+      if (p.form === 'three' && mols.length > 1 && c.md !== 'condensed') return; const fz = Math.min(fs, cw * 0.95 / (String(t).length * 0.52)); svg += text(cx, yy, t, {fs: fz, a: 'middle', rich: p.names === 'formula' ? 'auto' : false, id: 'n' + i}); if (p.names === 'both') svg += text(cx, yy + fs * 1.25, formula, {fs: fs * 0.85, a: 'middle', rich: 'auto', c: S.mute, id: 'f' + i}); }
     if (c.md === modes[0]) facts.push(`${c.m.name || c.m.sm}: ${formula}; condensed ${condensed(c.B.G) || '—'}; functional groups: ${groups(c.B.G).map(gr => GROUPS[gr.t][0]).join(', ') || 'none (hydrocarbon)'}`); });
   return {body: svg, facts, key: facts.join(' | ')};
 }

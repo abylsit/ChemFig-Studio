@@ -97,6 +97,37 @@ CF.styleOf = c => {
     hatch: m === 'bw', grid_c: '#d9d9d9', mute: '#555', mode: m};
 };
 
+/* series look: color, dash and marker for curve i (color mode uses hues; gray/bw use dashes) */
+CF.PAL = ['#1f4fa3', '#c8102e', '#2e7d32', '#e07b00', '#6a1b9a', '#00838f'];
+CF.DASH = ['', '6 3', '2 2.5', '9 3 2 3', '1 4', '12 4'];
+CF.series = (S, i, first) => ({c: S.mode === 'color' ? (i === 0 && first ? first : CF.PAL[i % CF.PAL.length]) : S.mode === 'gray' ? ['#000', '#555', '#888'][i % 3] : '#000',
+  dash: S.mode === 'color' ? '' : CF.DASH[i % CF.DASH.length]});
+/* straight arrow with filled heads; o.both for double-headed, o.c color, o.w width */
+CF.arrow = (x1, y1, x2, y2, o = {}) => {
+  const {f} = CF; const w = o.w || 1, c = o.c || '#000', hl = o.hl || Math.max(6, w * 5), hw = hl * 0.42;
+  const head = (xa, ya, xb, yb) => { const dx = xb - xa, dy = yb - ya, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    const bx = xb - ux * hl, by = yb - uy * hl; return `<path d="M${f(xb)},${f(yb)} L${f(bx - uy * hw)},${f(by + ux * hw)} L${f(bx + uy * hw)},${f(by - ux * hw)}Z" fill="${c}"/>`; };
+  const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+  const sx = o.both ? x1 + ux * hl * 0.8 : x1, sy = o.both ? y1 + uy * hl * 0.8 : y1;
+  let s = `<line x1="${f(sx)}" y1="${f(sy)}" x2="${f(x2 - ux * hl * 0.8)}" y2="${f(y2 - uy * hl * 0.8)}" stroke="${c}" stroke-width="${f(w)}"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}/>`;
+  s += head(x1, y1, x2, y2); if (o.both) s += head(x2, y2, x1, y1); return s;
+};
+/* diagonal hatch pattern for black-and-white shading */
+CF.hatchDef = (id, ang, c, gap) => `<defs><pattern id="${id}" width="${gap || 5}" height="${gap || 5}" patternUnits="userSpaceOnUse" patternTransform="rotate(${ang})"><line x1="0" y1="0" x2="0" y2="${gap || 5}" stroke="${c || '#000'}" stroke-width="0.9"/></pattern></defs>`;
+/* legend box; items [{name, c, dash, lw}] placed at top-right or top-left of the plot area */
+CF.legend = (S, fr, items, pos, id) => {
+  const {f} = CF; const fs = S.fs * 0.88, lh = fs * 1.45, sw = fs * 2.2;
+  const w = Math.max(...items.map(it => CF.richW(CF.richSegs(it.name, true), fs))) + sw + fs * 1.4, h = items.length * lh + fs * 0.6;
+  const left = /left|bl/.test(pos), bottom = /^b/.test(pos);
+  const x = left ? fr.L + fs * 0.6 : fr.L + fr.pw - w - fs * 0.6, y = bottom ? fr.T + fr.ph - h - fs * 0.6 : fr.T + fs * 0.6;
+  let b = `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="#fff" stroke="#999" stroke-width="0.6"/>`;
+  items.forEach((it, i) => { const yy = y + fs * 0.3 + lh * (i + 0.5);
+    b += `<line x1="${f(x + fs * 0.5)}" y1="${f(yy)}" x2="${f(x + fs * 0.5 + sw)}" y2="${f(yy)}" stroke="${it.c}" stroke-width="${f((it.lw || S.lw) * 1.4)}"${it.dash ? ` stroke-dasharray="${it.dash}"` : ''}/>`;
+    b += CF.text(x + sw + fs * 0.9, yy + fs * 0.35, it.name, {fs, rich: 'auto'}); });
+  const d = CF.off[id] || [0, 0];
+  return `<g data-lid="${id}"${d[0] || d[1] ? ` transform="translate(${f(d[0])} ${f(d[1])})"` : ''}>${b}</g>`;
+};
+
 /* ---------- plotting frame ---------- */
 CF.frame = (S, W, H, o) => {
   const {text, nice, decs} = CF; const fs = S.fs, tfs = fs * 0.92;

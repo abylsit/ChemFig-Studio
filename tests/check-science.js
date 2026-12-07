@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {console, Math, JSON, Map, Set, Array, Object, String, Number, TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer};
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js'])
+for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, {filename: f});
 const CF = ctx.CF; let fail = 0;
 const near = (name, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${(+got).toFixed(3)} (expected ${want} ± ${tol})`); };
@@ -30,5 +30,14 @@ near('second-order half-life, k = 0.05, [A]0 = 1 (s)', K.half(2, 0.05, 1), 20, 0
 const R = CF.figs.ratetable.test.rateRows({k: 7.1e3, m: 2, n: 1, a0: 0.01, b0: 0.01, fa: 2, fb: 2});
 near('rate table: doubling A with order 2 quadruples the rate', R[1][2] / R[0][2], 4, 1e-9);
 near('rate table: doubling B with order 1 doubles the rate', R[2][2] / R[0][2], 2, 1e-9);
+const M = CF.figs.mb.test;
+near('N2 most probable speed at 300 K (m/s)', M.vmp(28.01, 300), 422, 1);
+near('N2 rms speed at 300 K (m/s)', M.vrms(28.01, 300), 517, 1);
+{ let s = 0; for (let v = 0; v < 4000; v += 0.5) s += M.fv(v, 28, 300) * 0.5; near('speed distribution integrates to 1', s, 1, 1e-3); }
+near('fraction with E >= 0 is 1', M.fracAbove(0, 300), 1, 1e-3);
+near('fraction above 50 kJ/mol at 300 K vs Arrhenius-like estimate (log10)', Math.log10(M.fracAbove(50, 300)), Math.log10(2 * Math.sqrt(50 / (Math.PI * 2.4942)) * Math.exp(-50 / 2.4942)), 0.05);
+const E = CF.figs.energy.test;
+near('energy levels parse length', E.levels('0, 80, 20, 60, -40').length, 5, 0);
+near('catalyzed barrier is lowered', E.catLevels([0, 80, -40], 0.5)[1], 40, 1e-9);
 console.log(fail ? `${fail} check(s) failed` : 'All science checks passed');
 process.exit(fail ? 1 : 0);

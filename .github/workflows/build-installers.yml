@@ -1,9 +1,15 @@
 # Builds the Windows installer and the Mac disk image in the cloud.
-# Run it from the Actions tab (Run workflow), or push a tag such as v0.1.0 to also make a draft release.
+# Run it from the Actions tab (Run workflow). Tick "Publish a release" to also make a GitHub release
+# named after the VERSION file (for example v1.0.0) with the installers and the single file attached.
 name: Build installers
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish a release for the version in the VERSION file'
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 
@@ -40,6 +46,11 @@ jobs:
       - name: Build the app page
         run: python build.py
 
+      - name: Read the version
+        id: ver
+        shell: bash
+        run: echo "tag=v$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -62,10 +73,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ matrix.release && github.ref_type == 'tag' && github.ref_name || '' }}
-          releaseName: ${{ matrix.release && github.ref_type == 'tag' && format('ChemFig Studio {0}', github.ref_name) || '' }}
-          releaseBody: 'Windows: run the -setup.exe. Mac: open the .dmg (see README for the first-launch steps). Or use chemfig-studio.html on any computer.'
-          releaseDraft: true
+          tagName: ${{ matrix.release && (github.ref_type == 'tag' && github.ref_name || (inputs.release && steps.ver.outputs.tag)) || '' }}
+          releaseName: ${{ matrix.release && (github.ref_type == 'tag' || inputs.release) && format('ChemFig Studio {0}', steps.ver.outputs.tag) || '' }}
+          releaseBody: 'Windows: run the -setup.exe (works offline). Mac: open the .dmg and drag the app to Applications (see the README for the first-launch steps). Or download chemfig-studio.html and open it in any browser. The user guide is docs/USER-GUIDE.md in the repository.'
+          releaseDraft: ${{ github.ref_type == 'tag' }}
           args: ${{ matrix.args }}
 
       - name: Keep the installer as a download
@@ -76,6 +87,13 @@ jobs:
             src-tauri/target/**/release/bundle/nsis/*.exe
             src-tauri/target/**/release/bundle/dmg/*.dmg
           if-no-files-found: error
+
+      - name: Attach the single file to the release
+        if: matrix.name == 'windows' && inputs.release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ steps.ver.outputs.tag }}" dist/chemfig-studio.html --clobber
 
       - name: Keep the single-file version
         if: matrix.name == 'windows'

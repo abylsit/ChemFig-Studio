@@ -14,7 +14,7 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Mac app** | Open `ChemFig-Studio_x.y.z_universal.dmg` and drag the app to Applications | Not signed by Apple yet, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and choose **Open Anyway**. If that option doesn't appear, use the single file below instead. |
 | **Single file** | Double-click `dist/chemfig-studio.html` | Opens in Chrome, Edge, Safari or Firefox on any computer, including Chromebooks. Nothing to install. The file carries a lock that stops it from sending or loading anything. |
 
-## What it makes (version 0.5)
+## What it makes (version 1.0)
 
 | Figure | What you control |
 |---|---|
@@ -61,13 +61,18 @@ Every figure can:
 - make **test versions**: Forms A to H with different but equivalent values, each with its own answer key, saved together in one go;
 - be saved as a `.chemfig` file and reopened later, fully editable.
 
-Coming next: kinetics and energy diagrams, particle diagrams, phase diagrams, Lewis structures and VSEPR, IMF diagrams, solids and alloys, lab setups and electrochemistry. The full plan is in `docs/ROADMAP.md`.
+The [user guide](docs/USER-GUIDE.md) walks through every feature, and [`docs/gallery`](docs/gallery/) has a picture of every figure type.
+
+| | | |
+|---|---|---|
+| ![Titration curve](docs/gallery/titration.png) | ![Lewis structures with resonance](docs/gallery/lewis.png) | ![Galvanic cell](docs/gallery/galvanic.png) |
+| ![Precipitation beakers](docs/gallery/precipitation.png) | ![Phase diagram](docs/gallery/phase.png) | ![Lab setup for a titration](docs/gallery/lab-titration.png) |
 
 ## Building it yourself
 
 You need Python 3. Run `python build.py`: it puts the source in `src/` and MathJax together into `dist/chemfig-studio.html` (and the desktop app's page). Checks: `node tests/check-science.js`, and `node tests/check-browser.js` after `npm install` (needs Chrome).
 
-The installers are built on GitHub: open the **Actions** tab, choose **Build installers**, then **Run workflow**. The Windows and Mac installers appear under the finished run. Pushing a tag such as `v0.1.0` also makes a draft release with both attached. To build the desktop app on your own Windows PC instead, install Rust and Node.js, then run `python build.py` and `npx tauri build`.
+The installers are built on GitHub: open the **Actions** tab, choose **Build installers**, then **Run workflow**. The Windows and Mac installers appear under the finished run. Tick **Publish a release** to also make a release named after the `VERSION` file, with the installers and the single file attached. `python build.py` keeps the desktop app's version number in step with `VERSION`. To refresh the gallery, run `node tests/make-gallery.js`. To build the desktop app on your own Windows PC instead, install Rust and Node.js, then run `python build.py` and `npx tauri build`.
 
 ## A note on AI and grading
 

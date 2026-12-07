@@ -4,7 +4,8 @@ python build.py  ->  dist/chemfig-studio.html  (offline file with the privacy lo
                      dist/app/index.html       (frontend for the desktop app)
                      dist/web/index.html       (online copy, no lock)
 """
-import os, re
+import os
+import re
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 JS = ['src/core.js', 'src/controls.js', 'src/particles.js', 'src/molecules.js', 'src/figures/equation.js', 'src/figures/table.js',
@@ -26,6 +27,14 @@ def safe_script(s):
 
 def build():
     version = read('VERSION').strip()
+    # keep the desktop app's version in step with VERSION
+    for cfg, pat, rep in (('src-tauri/tauri.conf.json', r'"version": "[^"]*"', '"version": "%s"'), ('src-tauri/Cargo.toml', r'(?m)^version = "[^"]*"', 'version = "%s"')):
+        path = os.path.join(ROOT, cfg)
+        if os.path.exists(path):
+            txt = open(path, encoding='utf-8').read()
+            new = re.sub(pat, rep % version, txt, count=1)
+            if new != txt:
+                open(path, 'w', encoding='utf-8', newline='\n').write(new)
     shell = read('src/shell.html')
     js = '\n'.join(read(p) for p in JS)
     mathjax = read('vendor/mathjax-tex-svg-full.js')

@@ -128,7 +128,7 @@ footer{padding:0 max(3vw,16px) 28px;color:var(--mute);font-size:13px}
   <div class="vhead" id="vhead"></div>
   <div class="vgrid" id="vgrid"></div>
 </section>
-<footer>ChemFig Studio 0.2.0, by Andrew Irvine. CC BY-NC-SA 4.0. Figures are computed models: check values before high-stakes use. Works offline, and nothing is sent anywhere. Equations typeset with MathJax (Apache License 2.0).</footer>
+<footer>ChemFig Studio 0.3.0, by Andrew Irvine. CC BY-NC-SA 4.0. Figures are computed models: check values before high-stakes use. Works offline, and nothing is sent anywhere. Equations typeset with MathJax (Apache License 2.0).</footer>
 <div id="toast" role="status"></div>
 <script>
 /* ChemFig Studio core: helpers, plotting frame, text, style, registry, export.
@@ -394,6 +394,178 @@ CF.ctl = (scope, k, label, kind, obj, x = {}) => {
   return `<div class="row${x.wide ? ' wide' : ''}"><label for="${id}">${esc(label)}</label>${inp}</div>`;
 };
 CF.fs = (legend, inner) => `<fieldset><legend>${esc(legend)}</legend>${inner}</fieldset>`;
+})();
+
+/* Particle engine: atoms, molecules and ions as space-filling circles; boxes, beakers, scattering and keys.
+   Units: one "u" is a drawing unit; atom radii below are in u and scaled by the figure's particle size. */
+(function () {
+'use strict';
+const {f, esc} = CF;
+const P = CF.P = {};
+// relative visual radii (atoms) and ion radii
+const RAD = {H: 0.5, He: 0.45, Li: 0.8, Be: 0.7, B: 0.72, C: 0.75, N: 0.72, O: 0.7, F: 0.66, Ne: 0.55, Na: 0.95, Mg: 0.85, Al: 0.8, Si: 0.92, P: 0.9, S: 0.9, Cl: 0.9, Ar: 0.75,
+  K: 1.15, Ca: 1.05, Cr: 0.82, Mn: 0.82, Fe: 0.8, Co: 0.8, Ni: 0.8, Cu: 0.8, Zn: 0.8, Br: 1.0, Kr: 0.85, Ag: 0.9, Sn: 0.95, I: 1.15, Xe: 0.95, Ba: 1.15, Pb: 1.05, Sr: 1.1, X: 0.8, Y: 0.8, Z: 0.8};
+const ION_R = {'Li+': 0.45, 'Na+': 0.6, 'K+': 0.8, 'Ag+': 0.7, 'NH4+': 0, 'Mg2+': 0.45, 'Ca2+': 0.6, 'Sr2+': 0.7, 'Ba2+': 0.8, 'Pb2+': 0.75, 'Cu2+': 0.45, 'Zn2+': 0.45, 'Ni2+': 0.45, 'Fe2+': 0.5, 'Fe3+': 0.42, 'Al3+': 0.38, 'H+': 0.3,
+  'F-': 0.8, 'Cl-': 1.0, 'Br-': 1.1, 'I-': 1.25, 'O2-': 0.85, 'S2-': 1.05};
+const COL = {H: '#ffffff', He: '#d9ffff', Li: '#cc80ff', Be: '#c2ff00', B: '#ffb5b5', C: '#4a4a4a', N: '#3355ee', O: '#e0221a', F: '#90e050', Ne: '#b3e3f5', Na: '#ab5cf2', Mg: '#5fae1a', Al: '#bfa6a6', Si: '#f0c8a0', P: '#ff8000', S: '#f2d41f', Cl: '#2fbf2f', Ar: '#80d1e3',
+  K: '#8f40d4', Ca: '#2e8b57', Cr: '#8a99c7', Mn: '#9c7ac7', Fe: '#e06633', Co: '#f090a0', Ni: '#50d050', Cu: '#c88033', Zn: '#7d80b0', Br: '#a62929', Kr: '#5cb8d1', Ag: '#b8b8c0', Sn: '#668080', I: '#940094', Xe: '#429eb0', Ba: '#00a000', Pb: '#575961', Sr: '#00b080', X: '#4fa3d9', Y: '#f2a541', Z: '#9b59b6'};
+P.RAD = RAD; P.COL = COL;
+/* ---------- formula parsing ---------- */
+// "Ca(NO3)2" -> {Ca:1, N:2, O:6}; charge from a trailing +, -, 2+, 3- etc.
+const POLY_Q = {SO4: 2, CO3: 2, PO4: 3, CrO4: 2, Cr2O7: 2, HPO4: 2, C2O4: 2, SO3: 2, S2O3: 2};
+P.parse = s => {
+  s = String(s).trim(); let charge = 0, core = s;
+  const m = s.match(/(\^|\s)?(\d?)([+\-−])$/);
+  if (m) { let digits = m[2], body = s.slice(0, -m[0].length);
+    if (digits && !m[1]) { // "Fe3+" or "SO42-": the digit is the charge only for a single element or a known polyatomic ion; otherwise it is part of the formula ("NH4+")
+      const bare = body; if (!(/^[A-Z][a-z]?$/.test(bare) || POLY_Q[bare] === +digits)) { body += digits; digits = ''; } }
+    charge = (digits ? +digits : 1) * (m[3] === '+' ? 1 : -1); core = body.trim(); }
+  const stack = [{}]; let i = 0;
+  while (i < core.length) { const c = core[i];
+    if (c === '(' || c === '[') { stack.push({}); i++; continue; }
+    if (c === ')' || c === ']') { i++; let n = ''; while (/\d/.test(core[i] || '')) n += core[i++]; const g = stack.pop(), t = stack[stack.length - 1]; for (const k in g) t[k] = (t[k] || 0) + g[k] * (n ? +n : 1); continue; }
+    const e = core.slice(i).match(/^([A-Z][a-z]?)(\d*)/); if (!e) { i++; continue; } const t = stack[stack.length - 1]; t[e[1]] = (t[e[1]] || 0) + (e[2] ? +e[2] : 1); i += e[0].length; }
+  return {atoms: stack[0], charge, formula: core};
+};
+/* ---------- molecule templates: list of [element, x, y] in u, before scaling ---------- */
+const bond = (a, b) => 0.78 * ((RAD[a] || 0.8) + (RAD[b] || 0.8));
+const at = (el, cx, cy, ang, d) => [el, cx + d * Math.cos(ang * Math.PI / 180), cy - d * Math.sin(ang * Math.PI / 180)];
+function star(c, ligs, angs) { const out = []; ligs.forEach((l, i) => out.push(at(l, 0, 0, angs[i], bond(c, l)))); out.push([c, 0, 0]); return out; }
+const TPL = {
+  H2O: () => star('O', ['H', 'H'], [218, 322]), H2S: () => star('S', ['H', 'H'], [224, 316]), NH3: () => star('N', ['H', 'H', 'H'], [205, 335, 270]), PH3: () => star('P', ['H', 'H', 'H'], [205, 335, 270]),
+  CH4: () => star('C', ['H', 'H', 'H', 'H'], [45, 135, 225, 315]), CCl4: () => star('C', ['Cl', 'Cl', 'Cl', 'Cl'], [45, 135, 225, 315]), SiH4: () => star('Si', ['H', 'H', 'H', 'H'], [45, 135, 225, 315]),
+  CO2: () => star('C', ['O', 'O'], [0, 180]), CS2: () => star('C', ['S', 'S'], [0, 180]), SO2: () => star('S', ['O', 'O'], [210, 330]), NO2: () => star('N', ['O', 'O'], [203, 337]), O3: () => star('O', ['O', 'O'], [211, 329]),
+  SO3: () => star('S', ['O', 'O', 'O'], [90, 210, 330]), BF3: () => star('B', ['F', 'F', 'F'], [90, 210, 330]), PCl3: () => star('P', ['Cl', 'Cl', 'Cl'], [205, 335, 270]), PCl5: () => star('P', ['Cl', 'Cl', 'Cl', 'Cl', 'Cl'], [90, 162, 234, 306, 18]),
+  NF3: () => star('N', ['F', 'F', 'F'], [205, 335, 270]), HCN: () => { const d1 = bond('H', 'C'), d2 = bond('C', 'N'); return [['H', -d1, 0], ['N', d2, 0], ['C', 0, 0]]; },
+  N2O: () => { const d = bond('N', 'N'), d2 = bond('N', 'O'); return [['N', -d, 0], ['O', d2, 0], ['N', 0, 0]]; },
+  H2O2: () => { const d = bond('O', 'O') / 2, h = bond('O', 'H'); return [at('H', -d, 0, 240, h), at('H', d, 0, 60, h), ['O', -d, 0], ['O', d, 0]]; },
+  HOCl: () => star('O', ['H', 'Cl'], [215, 325]), HOBr: () => star('O', ['H', 'Br'], [215, 325]),
+  CH3OH: () => { const o = bond('C', 'O'); return [at('H', 0, 0, 150, bond('C', 'H')), at('H', 0, 0, 210, bond('C', 'H')), at('H', 0, 0, 270, bond('C', 'H') * 0.9), at('H', o, 0, 300, bond('O', 'H')), ['C', 0, 0], ['O', o, 0]]; },
+  N2O4: () => { const d = bond('N', 'N') / 2, o = bond('N', 'O'); return [at('O', -d, 0, 140, o), at('O', -d, 0, 220, o), at('O', d, 0, 40, o), at('O', d, 0, 320, o), ['N', -d, 0], ['N', d, 0]]; },
+  C2H6: () => { const d = bond('C', 'C') / 2, h = bond('C', 'H'); return [at('H', -d, 0, 110, h), at('H', -d, 0, 180, h), at('H', -d, 0, 250, h), at('H', d, 0, 70, h), at('H', d, 0, 0, h), at('H', d, 0, 290, h), ['C', -d, 0], ['C', d, 0]]; },
+  C2H4: () => { const d = bond('C', 'C') / 2.2, h = bond('C', 'H'); return [at('H', -d, 0, 125, h), at('H', -d, 0, 235, h), at('H', d, 0, 55, h), at('H', d, 0, 305, h), ['C', -d, 0], ['C', d, 0]]; },
+  // ions
+  OH: () => [['O', 0, 0], ['H', bond('O', 'H'), 0]], H3O: () => star('O', ['H', 'H', 'H'], [90, 210, 330]), NH4: () => star('N', ['H', 'H', 'H', 'H'], [45, 135, 225, 315]),
+  NO3: () => star('N', ['O', 'O', 'O'], [90, 210, 330]), CO3: () => star('C', ['O', 'O', 'O'], [90, 210, 330]), SO4: () => star('S', ['O', 'O', 'O', 'O'], [45, 135, 225, 315]), PO4: () => star('P', ['O', 'O', 'O', 'O'], [45, 135, 225, 315]),
+  CrO4: () => star('Cr', ['O', 'O', 'O', 'O'], [45, 135, 225, 315]), ClO4: () => star('Cl', ['O', 'O', 'O', 'O'], [45, 135, 225, 315]), ClO: () => [['Cl', 0, 0], ['O', bond('Cl', 'O'), 0]], CN: () => [['C', 0, 0], ['N', bond('C', 'N'), 0]],
+  C2H3O2: () => { const c = bond('C', 'C'), o = bond('C', 'O'), h = bond('C', 'H'); return [at('H', -c, 0, 120, h), at('H', -c, 0, 240, h), at('H', -c, 0, 180, h * 0.9), at('O', 0, 0, 60, o), at('O', 0, 0, 300, o), ['C', -c, 0], ['C', 0, 0]]; },
+  CH3COO: () => TPL.C2H3O2(), CH3COOH: () => { const c = bond('C', 'C'), o = bond('C', 'O'), h = bond('C', 'H'); const oh = at('O', 0, 0, 300, o); return [at('H', -c, 0, 120, h), at('H', -c, 0, 240, h), at('H', -c, 0, 180, h * 0.9), at('O', 0, 0, 60, o), at('H', oh[1], oh[2], 0, bond('O', 'H')), oh, ['C', -c, 0], ['C', 0, 0]]; },
+  HSO4: () => { const s = TPL.SO4(); const o = s[3]; return [at('H', o[1], o[2], 315, bond('O', 'H')), ...s]; }, HCO3: () => { const s = TPL.CO3(); const o = s[2]; return [at('H', o[1], o[2], 300, bond('O', 'H')), ...s]; }
+};
+// generic layout: central atom = first non-H atom with the fewest copies; others in a ring
+function generic(atoms) {
+  const els = Object.keys(atoms); if (!els.length) return [['X', 0, 0]];
+  const total = els.reduce((s, e) => s + atoms[e], 0);
+  if (total === 1) return [[els[0], 0, 0]];
+  if (els.length === 1 && atoms[els[0]] === 2) { const d = bond(els[0], els[0]) / 2; return [[els[0], -d, 0], [els[0], d, 0]]; }
+  if (els.length === 2 && total === 2) { const d = bond(els[0], els[1]); return [[els[0], 0, 0], [els[1], d, 0]]; }
+  const heavy = els.filter(e => e !== 'H'); const c = heavy.sort((a, b) => atoms[a] - atoms[b])[0] || els[0];
+  const ligs = []; els.forEach(e => { for (let i = 0; i < atoms[e] - (e === c ? 1 : 0); i++) ligs.push(e); });
+  return star(c, ligs, ligs.map((_, i) => 90 + 360 * i / ligs.length));
+}
+const ELEMENT_FORMS = {H: 2, N: 2, O: 2, F: 2, Cl: 2, Br: 2, I: 2};
+/* species: "H2O", "Na+", "SO4^2-", "Ar"; returns {atoms:[[el,x,y,r]], charge, r (bounding radius), name} */
+const cache = {};
+P.species = name => {
+  if (cache[name]) return cache[name];
+  const pr = P.parse(name.replace(/\^/g, '')); const key = pr.formula; let atoms;
+  const ionKey = pr.charge ? key + (Math.abs(pr.charge) > 1 ? Math.abs(pr.charge) : '') + (pr.charge > 0 ? '+' : '-') : null;
+  if (ionKey && ION_R[ionKey] !== undefined && ION_R[ionKey] > 0) atoms = [[key, 0, 0, ION_R[ionKey]]];
+  else if (TPL[key]) atoms = TPL[key]().map(a => [a[0], a[1], a[2], RAD[a[0]] || 0.8]);
+  else atoms = generic(pr.atoms).map(a => [a[0], a[1], a[2], RAD[a[0]] || 0.8]);
+  // center on the bounding-box middle
+  const xs = atoms.map(a => a[1]), ys = atoms.map(a => a[2]); const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  atoms = atoms.map(a => [a[0], a[1] - cx, a[2] - cy, a[3]]);
+  const r = Math.max(...atoms.map(a => Math.hypot(a[1], a[2]) + a[3]));
+  return (cache[name] = {atoms, charge: pr.charge, r, name, formula: key, counts: pr.atoms});
+};
+/* ---------- colors per mode ---------- */
+const BW = [['#ffffff', ''], ['#2b2b2b', ''], ['#a8a8a8', ''], ['#ffffff', 'dots'], ['#ffffff', 'hatch'], ['#dcdcdc', ''], ['#606060', ''], ['#ffffff', 'cross']];
+P.palette = (S, els, custom) => {
+  const map = {}; const uniq = [...new Set(els)];
+  uniq.forEach((e, i) => { const cc = custom && custom[e];
+    if (S.mode === 'color') map[e] = {fill: cc || COL[e] || CF.PAL[i % CF.PAL.length], pat: ''};
+    else { const b = BW[i % BW.length]; map[e] = {fill: b[0], pat: S.mode === 'gray' && b[1] === '' ? '' : b[1]}; } });
+  return map;
+};
+P.defs = () => `<defs><pattern id="pdots" width="3.2" height="3.2" patternUnits="userSpaceOnUse"><rect width="3.2" height="3.2" fill="#fff"/><circle cx="1.6" cy="1.6" r="0.75" fill="#000"/></pattern>`
+  + `<pattern id="phatch" width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.5" height="3.5" fill="#fff"/><line x1="0" y1="0" x2="0" y2="3.5" stroke="#000" stroke-width="0.9"/></pattern>`
+  + `<pattern id="pcross" width="3.5" height="3.5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.5" height="3.5" fill="#fff"/><path d="M0,0V3.5M0,0H3.5" stroke="#000" stroke-width="0.7"/></pattern></defs>`;
+const lum = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+/* draw one particle centered at (x,y), scale k (px per u), rotation deg */
+P.draw = (sp, x, y, k, rot, pal, S, o = {}) => {
+  const c = Math.cos(rot * Math.PI / 180), s = Math.sin(rot * Math.PI / 180);
+  // draw farther (by y after rotation) and bigger atoms first so small atoms sit on top
+  const pts = sp.atoms.map(a => ({el: a[0], x: x + k * (a[1] * c - a[2] * s), y: y + k * (a[1] * s + a[2] * c), r: k * a[3]}));
+  const ordered = pts.map((p, i) => ({...p, i})).sort((a, b) => b.r - a.r || a.i - b.i);
+  // central atom (the last listed) drawn last when it's the bigger one, matching the templates
+  const central = sp.atoms.length > 1 ? sp.atoms.length - 1 : -1;
+  const list = central >= 0 ? [...pts.filter((_, i) => i !== central), pts[central]] : pts;
+  const useList = o.order === 'size' ? ordered : list;
+  const sw = Math.max(0.6, S.lw * 0.6);
+  let g = '';
+  useList.forEach(a => { const pp = pal[a.el] || {fill: '#ccc', pat: ''};
+    g += `<circle cx="${f(a.x)}" cy="${f(a.y)}" r="${f(a.r)}" fill="${pp.pat ? `url(#p${pp.pat})` : pp.fill}" stroke="#1a1a1a" stroke-width="${f(sw)}"/>`;
+    if (o.symbols) g += `<text x="${f(a.x)}" y="${f(a.y + a.r * 0.36)}" text-anchor="middle" font-size="${f(a.r * 1.0)}" font-weight="bold" fill="${pp.pat || lum(pp.fill) > 0.5 ? '#000' : '#fff'}">${esc(a.el)}</text>`; });
+  if (sp.charge && o.charges !== 'none') {
+    const q = (Math.abs(sp.charge) > 1 ? Math.abs(sp.charge) : '') + (sp.charge > 0 ? '+' : '−');
+    if (o.charges === 'corner' || sp.atoms.length > 1) { const R = sp.r * k; const fs = Math.max(7, k * 0.75);
+      g += `<text x="${f(x + R * 0.78)}" y="${f(y - R * 0.62)}" text-anchor="middle" font-size="${f(fs)}" font-weight="bold" fill="#000" stroke="#fff" stroke-width="${f(fs * 0.3)}" paint-order="stroke">${q}</text>`; }
+    else { const a = pts[0]; const pp = pal[a.el] || {fill: '#ccc'}; const fs = Math.max(6, a.r * (q.length > 1 ? 0.95 : 1.25));
+      g += `<text x="${f(a.x)}" y="${f(a.y + fs * 0.36)}" text-anchor="middle" font-size="${f(fs)}" font-weight="bold" fill="${pp.pat || lum(pp.fill) > 0.5 ? '#000' : '#fff'}"${pp.pat ? ` stroke="#fff" stroke-width="${f(fs * 0.3)}" paint-order="stroke"` : ''}>${q}</text>`; } }
+  return g;
+};
+/* ---------- placement ---------- */
+// items: [{sp, r(px)}]; box {x,y,w,h}; mode gas | liquid | solid; returns [{x,y,rot}] aligned with items
+P.scatter = (rng, items, box, mode, opts = {}) => {
+  const out = new Array(items.length); const pad = opts.pad || 2;
+  if (mode === 'solid') {
+    const rmax = Math.max(...items.map(i => i.r), 1); const step = rmax * 2.05; const cols = Math.max(1, Math.floor((box.w - pad * 2) / step));
+    const order = opts.keepOrder ? items.map((_, i) => i) : CF.shuffle(rng, items.map((_, i) => i));
+    const rows = Math.ceil(items.length / cols); const x0 = box.x + (box.w - Math.min(cols, items.length) * step) / 2 + step / 2;
+    const yb = opts.top ? box.y + pad + step / 2 + (rows - 1) * step : box.y + box.h - pad - step / 2;
+    order.forEach((idx, j) => { const r = Math.floor(j / cols), cI = j % cols; const off = opts.offset && r % 2 ? step / 2 : 0; out[idx] = {x: x0 + cI * step + off - (opts.offset && r % 2 && cI === cols - 1 ? step : 0), y: yb - r * step, rot: opts.rot || 0}; });
+    return out;
+  }
+  const liq = mode === 'liquid'; const area = items.reduce((s, i) => s + Math.PI * i.r * i.r, 0);
+  let top = box.y + pad; if (liq) { const fill = Math.min(1, area / (box.w * box.h * 0.62)); top = box.y + box.h - Math.max(fill, 0.2) * box.h; if (opts.liqTop) top = Math.max(box.y + pad, opts.liqTop); }
+  const placed = []; const sep = liq ? 0.96 : opts.gasSep || 1.35;
+  const order = items.map((_, i) => i).sort((a, b) => items[b].r - items[a].r);
+  for (const idx of order) { const it = items[idx]; let best = null, fb = null, fbD = -Infinity; const y0 = (liq ? top : box.y + pad) + it.r, y1 = box.y + box.h - pad - it.r;
+    for (let t = 0; t < (liq ? 260 : 160); t++) { const x = box.x + pad + it.r + rng() * Math.max(0, box.w - 2 * pad - 2 * it.r), y = y0 + rng() * Math.max(0, y1 - y0);
+      let dmin = Infinity; for (const q of placed) { const d = Math.hypot(q.x - x, q.y - y) - (q.r + it.r) * sep; if (d < dmin) dmin = d; }
+      if (dmin >= 0) { if (!liq) { best = {x, y}; break; } if (!best || y > best.y) best = {x, y}; if (t > 80) break; }
+      else if (dmin > fbD) { fbD = dmin; fb = {x, y}; } }
+    best = best || fb; placed.push({x: best.x, y: best.y, r: it.r}); out[idx] = {x: best.x, y: best.y, rot: opts.fixedRot ? 0 : Math.floor(rng() * 360)}; }
+  return out;
+};
+/* ---------- containers ---------- */
+P.box = (x, y, w, h, S, o = {}) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${o.fill || '#fff'}" stroke="#000" stroke-width="${f(S.lw * 1.2)}"${o.rx ? ` rx="${o.rx}"` : ''}/>`;
+// beaker: open top with a small lip; liquid from yl down; returns svg parts and the inner liquid rect
+P.beaker = (x, y, w, h, S, o = {}) => {
+  const lip = w * 0.06, lw = S.lw * 1.3, yl = y + h * (1 - (o.level == null ? 0.78 : o.level));
+  const liquidFill = S.mode === 'color' ? (o.color || '#dcecf9') : S.mode === 'gray' ? '#efefef' : 'none';
+  const back = `<path d="M${f(x)},${f(yl)} V${f(y + h - w * 0.04)} Q${f(x)},${f(y + h)} ${f(x + w * 0.04)},${f(y + h)} H${f(x + w - w * 0.04)} Q${f(x + w)},${f(y + h)} ${f(x + w)},${f(y + h - w * 0.04)} V${f(yl)} Z" fill="${liquidFill}"/>`
+    + (o.surface !== false ? `<line x1="${f(x)}" y1="${f(yl)}" x2="${f(x + w)}" y2="${f(yl)}" stroke="${S.mode === 'color' ? '#7aa7d6' : '#777'}" stroke-width="${f(S.lw * 0.8)}"/>` : '');
+  const front = `<path d="M${f(x - lip)},${f(y - lip * 0.6)} Q${f(x)},${f(y - lip * 0.6)} ${f(x)},${f(y + lip * 0.4)} V${f(y + h - w * 0.04)} Q${f(x)},${f(y + h)} ${f(x + w * 0.04)},${f(y + h)} H${f(x + w - w * 0.04)} Q${f(x + w)},${f(y + h)} ${f(x + w)},${f(y + h - w * 0.04)} V${f(y)}" fill="none" stroke="#000" stroke-width="${f(lw)}" stroke-linejoin="round"/>`;
+  return {back, front, inner: {x: x + lw, y: yl + lw, w: w - 2 * lw, h: y + h - yl - 2 * lw}};
+};
+/* key: list of species drawn small with names; returns {svg, h} laid out in rows within width W */
+P.key = (spList, x, y, W, k, pal, S, o = {}) => {
+  const fs = S.fs * 0.9; let cx = x, cy = y, rowH = 0, svg = ''; const gap = fs * 1.6; const items = [];
+  spList.forEach(name => { const sp = P.species(name); const d = sp.r * k * 2; const label = o.labels && o.labels[name] || P.label(name); const tw = CF.richW(CF.richSegs(label, true), fs);
+    items.push({name, sp, d, label, w: d + fs * 0.5 + tw}); });
+  const total = items.reduce((s, i) => s + i.w + gap, -gap); if (o.center && total < W) cx = x + (W - total) / 2;
+  items.forEach(it => { if (cx + it.w > x + W && cx > x) { cx = x; cy += rowH + fs * 0.6; rowH = 0; }
+    const h = Math.max(it.d, fs * 1.2); svg += P.draw(it.sp, cx + it.d / 2, cy + h / 2, k, 0, pal, S, {charges: o.charges, symbols: o.symbols});
+    const lab = it.label;
+    svg += CF.text(cx + it.d + fs * 0.4, cy + h / 2 + fs * 0.35, lab, {fs, rich: 'auto'}); cx += it.w + gap; rowH = Math.max(rowH, h); });
+  return {svg, h: cy - y + rowH};
+};
+/* the elements present in a list of species names */
+P.elementsOf = names => names.flatMap(n => P.species(n).atoms.map(a => a[0]));
+/* rich label for a species with charge as superscript */
+P.label = name => { const sp = P.species(String(name)); if (!sp.charge) return sp.formula; const q = Math.abs(sp.charge); return `${sp.formula}^{${q > 1 ? q : ''}${sp.charge > 0 ? '+' : '−'}}`; };
 })();
 
 /* Chemical equations typeset with MathJax + mhchem, drawn as SVG paths (no fonts needed). */
@@ -1827,13 +1999,313 @@ CF.register({
 });
 })();
 
+/* Particle diagrams: boxes of particles (phases, elements/compounds/mixtures, gases, acids, buffers, Q vs K)
+   and reaction before/after boxes with a limiting reactant. */
+(function () {
+'use strict';
+const {f, text, ctl, fs: FS} = CF; const P = CF.P;
+// "A: 4 H2O(l), 2 CO2(g)" or "Before: 6 He, 3 Ar (g)"
+function parseBoxes(s) {
+  return String(s).split(/\n/).map(l => l.trim()).filter(Boolean).slice(0, 6).map(l => {
+    let label = '', body = l; const m = l.match(/^([^:]{0,40}):\s*(.*)$/); if (m && !/^\d/.test(m[1].trim())) { label = m[1].trim(); body = m[2]; }
+    let boxState = ''; const bs = body.match(/\s\((s|l|g|aq)\)\s*$/); if (bs) { boxState = bs[1]; body = body.slice(0, -bs[0].length); }
+    const items = body.split(/[,;]|\s\+\s/).map(x => x.trim()).filter(Boolean).map(x => { const mm = x.match(/^(\d+)?\s*(.+?)\s*(?:\((s|l|g|aq)\))?$/); if (!mm) return null;
+      return {n: mm[1] ? Math.min(60, +mm[1]) : 1, name: mm[2].replace(/\s+/g, ''), state: mm[3] || boxState || 'g'}; }).filter(Boolean);
+    return {label, items};
+  });
+}
+function classify(items) {
+  const sps = items.filter(i => i.n > 0).map(i => P.species(i.name)); if (!sps.length) return 'empty';
+  const names = [...new Set(items.filter(i => i.n > 0).map(i => i.name))];
+  const isEl = sp => Object.keys(sp.counts).length === 1 && !sp.charge;
+  const ionic = sps.some(sp => sp.charge);
+  if (names.length === 1) return isEl(sps[0]) ? 'pure element' : 'pure compound';
+  if (ionic && items.every(i => i.state === 's')) return 'ionic compound (solid)';
+  const kinds = names.map(n => isEl(P.species(n)) ? 'element' : 'compound');
+  const ke = kinds.filter(k => k === 'element').length, kc = kinds.length - ke;
+  return 'mixture of ' + (ke && kc ? `element${ke > 1 ? 's' : ''} and compound${kc > 1 ? 's' : ''}` : ke ? `${ke} elements` : `${kc} compounds`);
+}
+// lay out every box's particles; k is px per unit, shared by all boxes so sizes compare
+function fillBox(rng, items, bx, k, opts) {
+  const parts = []; items.forEach(it => { for (let i = 0; i < it.n; i++) parts.push({name: it.name, state: it.state, sp: P.species(it.name)}); });
+  const out = []; const pad = Math.max(3, bx.w * 0.03);
+  const solids = parts.filter(p => p.state === 's'), liquids = parts.filter(p => p.state === 'l'), aq = parts.filter(p => p.state === 'aq'), gases = parts.filter(p => p.state === 'g');
+  let floor = bx.y + bx.h; // everything above this line is free
+  if (solids.length) {
+    const rmax = Math.max(...solids.map(p => p.sp.r * k)); const step = rmax * 2.02; const cols = Math.max(1, Math.min(solids.length, Math.floor((bx.w - 2 * pad) / step), Math.ceil(Math.sqrt(solids.length) * 1.4)));
+    const ionic = solids.some(p => p.sp.charge > 0) && solids.some(p => p.sp.charge < 0);
+    let order = solids; if (ionic) { const pos = solids.filter(p => p.sp.charge > 0), neg = solids.filter(p => p.sp.charge <= 0); order = [];
+      const rows = Math.ceil(solids.length / cols); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const want = (r + c) % 2 ? neg : pos; const other = want === pos ? neg : pos; const p = want.shift() || other.shift(); if (p) order.push(p); } }
+    const rows = Math.ceil(order.length / cols); const x0 = bx.x + (bx.w - cols * step) / 2 + step / 2;
+    order.forEach((p, j) => { const r = Math.floor(j / cols), c = j % cols; const inRow = Math.min(cols, order.length - r * cols); out.push({p, x: x0 + c * step + (cols - inRow) * step / 2, y: bx.y + bx.h - pad - step / 2 - r * step, rot: 0}); });
+    floor = bx.y + bx.h - pad - rows * step;
+  }
+  const region = {x: bx.x, y: bx.y, w: bx.w, h: floor - bx.y};
+  if (liquids.length) { const items2 = liquids.map(p => ({r: p.sp.r * k})); const area = items2.reduce((s, i) => s + Math.PI * i.r * i.r * 1.25, 0);
+    const lh = Math.min(region.h - pad, Math.max(area / (region.w - 2 * pad), items2[0].r * 2.4)); const lr = {x: region.x, y: floor - lh - pad, w: region.w, h: lh + pad};
+    const pos = P.scatter(rng, items2, lr, 'liquid', {pad: pad * 0.6}); liquids.forEach((p, i) => out.push({p, ...pos[i]})); floor = lr.y; }
+  if (aq.length) { const items2 = aq.map(p => ({r: p.sp.r * k})); const rr = {x: region.x, y: opts.liqTop != null ? opts.liqTop : region.y, w: region.w, h: (floor - (opts.liqTop != null ? opts.liqTop : region.y))};
+    const pos = P.scatter(rng, items2, rr, 'gas', {pad, gasSep: 1.15}); aq.forEach((p, i) => out.push({p, ...pos[i]})); }
+  if (gases.length) { const items2 = gases.map(p => ({r: p.sp.r * k})); const rr = {x: region.x, y: region.y, w: region.w, h: floor - region.y};
+    const pos = P.scatter(rng, items2, rr, 'gas', {pad, gasSep: 1.5}); gases.forEach((p, i) => out.push({p, ...pos[i]})); }
+  return out;
+}
+function autoK(boxes, bw, bh, mult) {
+  let k = 24;
+  boxes.forEach(b => { const area = b.items.reduce((s, it) => s + it.n * Math.PI * P.species(it.name).r ** 2 * (it.state === 's' ? 1.3 : 1), 0); if (area > 0) k = Math.min(k, Math.sqrt(bw * bh * 0.28 / area)); });
+  return Math.max(3, k) * mult;
+}
+function motion(x, y, r, rot, S) { const a = rot * Math.PI / 180; const dx = -Math.cos(a), dy = -Math.sin(a); let s = '';
+  for (const o of [-0.45, 0, 0.45]) { const sx = x + dx * r * 1.15 - dy * r * o, sy = y + dy * r * 1.15 + dx * r * o; s += `<line x1="${f(sx)}" y1="${f(sy)}" x2="${f(sx + dx * r * (o ? 0.5 : 0.8))}" y2="${f(sy + dy * r * (o ? 0.5 : 0.8))}" stroke="#555" stroke-width="${f(S.lw * 0.6)}"/>`; }
+  return s; }
+// shared drawing of a row of boxes, with optional arrow between (reaction mode); returns svg and height used
+function drawBoxes(p, S, W, H, cm, boxes, o = {}) {
+  const fs = S.fs; const n = boxes.length; const arrowW = o.arrow ? fs * 4 : 0; const gap = o.arrow ? 0 : fs * 1.6;
+  const keyNames = [...new Set(boxes.flatMap(b => b.items.filter(i => i.n > 0).map(i => i.name)))];
+  const keyH = p.key !== 'none' && keyNames.length ? fs * 3.2 : 0;
+  const title = CF.titleOf(cm, o.title || ''); const top = (title ? fs * 2.6 : fs * 0.6) + (boxes.some(b => b.label) && p.labels ? fs * 1.6 : 0);
+  const availW = W - fs * 1.2 - (n - 1) * (arrowW || gap); const side = Math.min(availW / n, H - top - keyH - fs * 1.6 - (p.captions ? fs * 1.4 : 0));
+  const bw = side, bh = side * (p.aspect || 1) > H - top - keyH - fs * 1.6 ? H - top - keyH - fs * 1.6 : side * (p.aspect || 1);
+  const totalW = n * bw + (n - 1) * (arrowW || gap); const x0 = (W - totalW) / 2;
+  const k = o.k || autoK(boxes, bw, bh, p.psize);
+  const allEls = P.elementsOf(keyNames); const pal = P.palette(S, allEls);
+  let svg = P.defs(); if (title) svg += text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, rich: 'auto', id: 'title'});
+  const rng = CF.rng(p.seed || 1);
+  boxes.forEach((b, i) => { const bx = {x: x0 + i * (bw + (arrowW || gap)), y: top, w: bw, h: bh};
+    const blank = b.blank; svg += P.box(bx.x, bx.y, bx.w, bx.h, S);
+    if (b.label && p.labels) svg += text(bx.x + bx.w / 2, bx.y - fs * 0.5, b.label, {fs, a: 'middle', b: true, rich: 'auto', id: 'bl' + i});
+    if (!blank) { const placed = fillBox(rng, b.items, bx, k, {});
+      placed.sort((a, c) => a.y - c.y).forEach(q => { if (p.motion && q.p.state === 'g') svg += motion(q.x, q.y, q.p.sp.r * k, q.rot, S);
+        svg += P.draw(q.p.sp, q.x, q.y, k, q.rot, pal, S, {charges: p.charges, symbols: p.symbols}); }); }
+    if (p.captions && b.caption) svg += text(bx.x + bx.w / 2, bx.y + bx.h + fs * 1.3, b.caption, {fs: fs * 0.88, a: 'middle', i: true, id: 'cap' + i});
+    if (o.arrow && i < n - 1) { const ax = bx.x + bx.w + fs * 0.6, ay = bx.y + bx.h / 2; svg += CF.arrow(ax, ay, ax + arrowW - fs * 1.2, ay, {w: S.lw * 1.4, hl: fs * 0.8}); }
+  });
+  if (keyH) { const ky = top + bh + fs * (p.captions ? 2.4 : 1.2);
+    const kk = Math.min(k, fs * 0.55);
+    const kres = p.key === 'atoms' ? P.key([...new Set(allEls)], fs * 0.6, ky, W - fs * 1.2, kk, pal, S, {center: true, charges: 'none', symbols: p.symbols})
+      : P.key(keyNames, fs * 0.6, ky, W - fs * 1.2, kk, pal, S, {center: true, charges: p.charges, symbols: p.symbols});
+    svg += `<g data-lid="key"${CF.off.key ? ` transform="translate(${f(CF.off.key[0])} ${f(CF.off.key[1])})"` : ''}>${kres.svg}</g>`; }
+  return svg;
+}
+const PRESETS = {
+  phases: ['Phases of water', 'Solid: 16 H2O(s)\nLiquid: 16 H2O(l)\nGas: 6 H2O(g)'],
+  ecm: ['Elements, compounds, mixtures', 'A: 8 Ar\nB: 6 N2\nC: 6 H2O\nD: 4 N2, 4 O2, 3 Ar'],
+  ecm2: ['More classification', 'W: 6 CO2\nX: 4 He, 4 Ne\nY: 3 H2, 3 H2O\nZ: 12 Fe(s)'],
+  gases: ['Gas mixture', 'Container: 6 N2, 3 O2, 1 Ar'],
+  acids: ['Strong vs weak acid', 'Strong acid (HCl): 5 H3O+, 5 Cl- (aq)\nWeak acid (HF): 5 HF, 1 H3O+, 1 F- (aq)'],
+  buffer: ['Buffer', 'Buffer: 4 CH3COOH, 4 CH3COO-, 4 Na+ (aq)'],
+  qk: ['Q vs K', 'Equilibrium: 4 N2O4, 4 NO2\nAfter compression: 6 N2O4, 2 NO2'],
+  ionic: ['Ionic solid and solution', 'Solid NaCl: 12 Na+(s), 12 Cl-(s)\nDissolved: 6 Na+, 6 Cl- (aq)'],
+  metals: ['Element, ions, molecules', 'Metal: 15 Cu(s)\nSolution: 4 Cu2+, 8 NO3- (aq)\nGas: 5 NO2(g)']
+};
+function pboxRender(p, S, W, H, cm) {
+  const boxes = parseBoxes(p.boxes); if (p.classCap) boxes.forEach(b => { b.caption = classify(b.items); });
+  const svg = drawBoxes(p, S, W, H, cm, boxes, {title: ''});
+  const facts = boxes.map(b => { const tot = b.items.reduce((s, i) => s + i.n, 0); const c = classify(b.items);
+    const gas = b.items.length > 1 && b.items.every(i => i.state === 'g') ? '; mole fractions ' + b.items.map(i => `${i.name} ${(i.n / tot).toFixed(2)}`).join(', ') : '';
+    return `${b.label || 'Box'}: ${b.items.map(i => `${i.n} ${i.name}${i.state !== 'g' ? '(' + i.state + ')' : ''}`).join(', ')}; ${c}${gas}`; });
+  return {body: svg, facts, key: facts.join(' | ')};
+}
+CF.register({
+  render: pboxRender, id: 'pbox', label: 'Particle boxes', group: 'Particles',
+  defaults: {preset: 'ecm', boxes: PRESETS.ecm[1], psize: 1, key: 'species', charges: 'center', symbols: false, labels: true, classCap: false, captions: true, motion: false, seed: 4, aspect: 1},
+  note: 'One box per line: "Label: 4 H2O(l), 2 CO2". States: (s) packs a solid at the bottom, (l) a liquid, (g) spreads out, (aq) spreads out as dissolved particles. A state at the end of the line applies to the whole box. Charges: Na+, Cl-, SO4^2-.',
+  controls: p => FS('Boxes', ctl('fig', 'preset', 'Start from', 'sel', p, {opts: [...Object.entries(PRESETS).map(([k, v]) => [k, v[0]]), ['custom', 'My own']]}) + ctl('fig', 'boxes', 'One box per line (label: particles)', 'area', p, {rows: 4}))
+    + FS('Particles', ctl('fig', 'psize', 'Particle size (× auto)', 'num', p, {step: 0.1, min: 0.3}) + ctl('fig', 'charges', 'Ion charges', 'sel', p, {opts: [['center', 'On the ion'], ['corner', 'Beside the ion'], ['none', 'Hidden']]}) + ctl('fig', 'symbols', 'Element symbols on atoms', 'chk', p) + ctl('fig', 'motion', 'Motion lines on gas particles', 'chk', p) + ctl('fig', 'seed', 'Arrangement (any number)', 'num', p, {step: 1}))
+    + FS('Labels', ctl('fig', 'labels', 'Box labels', 'chk', p) + ctl('fig', 'classCap', 'Caption: element, compound or mixture', 'chk', p) + ctl('fig', 'key', 'Key', 'sel', p, {opts: [['species', 'Each particle'], ['atoms', 'Each element'], ['none', 'No key']]})),
+  redrawOn: ['preset'],
+  onChange: (k, p) => { if (k === 'preset' && PRESETS[p.preset]) { p.boxes = PRESETS[p.preset][1]; p.classCap = p.preset.startsWith('ecm'); } },
+  varyDefaults: {vSeed: true, vShuffle: true},
+  varyControls: o => ctl('vt', 'vSeed', 'New arrangement for each form', 'chk', o) + ctl('vt', 'vShuffle', 'Shuffle the order of the boxes', 'chk', o),
+  vary: (base, o, r, n) => Array.from({length: n}, () => { const p = {...base}; if (o.vSeed) p.seed = Math.floor(r() * 1e6);
+    if (o.vShuffle) { const lines = String(base.boxes).split(/\n/).filter(x => x.trim()); const labels = lines.map(l => (l.match(/^([^:]{0,40}):/) || [])[1]); const bodies = CF.shuffle(r, lines.map(l => l.replace(/^[^:]{0,40}:\s*/, '')));
+      p.boxes = bodies.map((b, i) => labels[i] ? `${labels[i]}: ${b}` : b).join('\n'); } return p; }),
+  fileName: () => 'particle-boxes',
+  test: {parseBoxes, classify}
+});
+
+/* ---------- reaction before/after with limiting reactant ---------- */
+function parseEq(s) {
+  const [l, r] = String(s).split(/->|→|=>|⟶/).map(x => (x || '').trim()); const side = t => t.split(/\s\+\s/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\d+)?\s*(.+?)\s*(?:\((s|l|g|aq)\))?$/); return {c: m[1] ? +m[1] : 1, name: m[2].replace(/\s+/g, ''), state: m[3] || ''}; });
+  return {R: side(l), Pr: side(r || '')};
+}
+function react(eq, counts) {
+  const ext = Math.min(...eq.R.map((s, i) => Math.floor((counts[i] || 0) / s.c)));
+  const left = eq.R.map((s, i) => (counts[i] || 0) - ext * s.c), made = eq.Pr.map(s => ext * s.c);
+  const lr = eq.R.map((s, i) => ({i, v: (counts[i] || 0) / s.c})).sort((a, b) => a.v - b.v);
+  return {ext, left, made, limiting: lr[0].v === (lr[1] || {v: Infinity}).v ? null : lr[0].i};
+}
+function balanced(eq) { const tally = side => { const t = {}; side.forEach(s => { const c = P.species(s.name).counts; for (const e in c) t[e] = (t[e] || 0) + c[e] * s.c; }); return t; };
+  const a = tally(eq.R), b = tally(eq.Pr); return Object.keys({...a, ...b}).every(e => a[e] === b[e]); }
+function rxRender(p, S, W, H, cm) {
+  const eq = parseEq(p.eq); const counts = String(p.counts).split(/[,\s]+/).map(Number);
+  const res = react(eq, counts); const st = s => s.state === 's' ? 's' : s.state === 'l' ? 'l' : s.state === 'aq' ? 'aq' : 'g';
+  const before = {label: p.lb, items: eq.R.map((s, i) => ({n: counts[i] || 0, name: s.name, state: st(s)}))};
+  const after = {label: p.la, blank: p.blankAfter, items: [...eq.R.map((s, i) => ({n: res.left[i], name: s.name, state: st(s)})), ...eq.Pr.map((s, i) => ({n: res.made[i], name: s.name, state: st(s)}))].filter(x => x.n > 0)};
+  const boxes = p.blankAfter ? [before, {...after, items: after.items}] : [before, after];
+  if (p.showEq) boxes.forEach(b => b.caption = '');
+  const svg = drawBoxes({...p, captions: false}, S, W, H, cm, boxes, {arrow: true, title: p.eqTitle ? '' : ''});
+  const eqTxt = `${eq.R.map(s => (s.c > 1 ? s.c : '') + s.name).join(' + ')} → ${eq.Pr.map(s => (s.c > 1 ? s.c : '') + s.name).join(' + ')}`;
+  const facts = [`${eqTxt}${balanced(eq) ? '' : ' (check: this equation is not balanced)'}`, `Before: ${before.items.map(i => `${i.n} ${i.name}`).join(', ')}`,
+    `Limiting reactant: ${res.limiting === null ? 'none (both used up exactly)' : eq.R[res.limiting].name}; reaction runs ${res.ext} time${res.ext === 1 ? '' : 's'}`,
+    `After: ${after.items.map(i => `${i.n} ${i.name}`).join(', ') || 'nothing'}`];
+  return {body: svg, facts, key: `LR ${res.limiting === null ? 'none' : eq.R[res.limiting].name}; after: ${after.items.map(i => `${i.n} ${i.name}`).join(', ')}`};
+}
+const RX = {h2o: ['2H2 + O2 -> 2H2O', '6, 2'], nh3: ['N2 + 3H2 -> 2NH3', '3, 6'], co2: ['2CO + O2 -> 2CO2', '5, 3'], hcl: ['H2 + Cl2 -> 2HCl', '4, 2'], ch4: ['CH4 + 2O2 -> CO2 + 2H2O', '3, 4'], no2: ['2NO + O2 -> 2NO2', '4, 3'], so3: ['2SO2 + O2 -> 2SO3', '5, 2']};
+CF.register({
+  render: rxRender, id: 'rxparticles', label: 'Reaction particles', group: 'Particles',
+  defaults: {rx: 'h2o', eq: RX.h2o[0], counts: RX.h2o[1], lb: 'Before', la: 'After', blankAfter: false, psize: 1, key: 'species', charges: 'center', symbols: false, labels: true, motion: false, seed: 7, aspect: 1, showEq: false},
+  note: 'Before and after boxes for any balanced equation. The app works out the limiting reactant and draws what is left over. Turn on "Leave the after box empty" for students to draw it.',
+  controls: p => FS('Reaction', ctl('fig', 'rx', 'Start from', 'sel', p, {opts: [...Object.keys(RX).map(k => [k, RX[k][0].replace('->', '→')]), ['custom', 'My own']]}) + ctl('fig', 'eq', 'Equation', 'text', p, {wide: true}) + ctl('fig', 'counts', 'Starting particles of each reactant, in order', 'text', p))
+    + FS('Boxes', ctl('fig', 'lb', 'First box label', 'text', p) + ctl('fig', 'la', 'Second box label', 'text', p) + ctl('fig', 'blankAfter', 'Leave the after box empty', 'chk', p) + ctl('fig', 'labels', 'Show box labels', 'chk', p))
+    + FS('Particles', ctl('fig', 'psize', 'Particle size (× auto)', 'num', p, {step: 0.1, min: 0.3}) + ctl('fig', 'symbols', 'Element symbols on atoms', 'chk', p) + ctl('fig', 'motion', 'Motion lines on gas particles', 'chk', p) + ctl('fig', 'key', 'Key', 'sel', p, {opts: [['species', 'Each particle'], ['atoms', 'Each element'], ['none', 'No key']]}) + ctl('fig', 'seed', 'Arrangement (any number)', 'num', p, {step: 1})),
+  redrawOn: ['rx'],
+  onChange: (k, p) => { if (k === 'rx' && RX[p.rx]) { p.eq = RX[p.rx][0]; p.counts = RX[p.rx][1]; } },
+  varyDefaults: {vCounts: true},
+  varyControls: o => ctl('vt', 'vCounts', 'Different starting amounts on each form', 'chk', o),
+  vary: (base, o, r, n) => Array.from({length: n}, () => { const p = {...base}; if (o.vCounts) { const eq = parseEq(base.eq); p.counts = eq.R.map(s => s.c * (1 + Math.floor(r() * 3)) + Math.floor(r() * s.c * 2)).join(', '); p.seed = Math.floor(r() * 1e6); } return p; }),
+  fileName: () => 'reaction-particles',
+  test: {parseEq, react, balanced}
+});
+CF.figs.pbox.test.drawBoxes = drawBoxes;
+})();
+
+/* Precipitation beakers (AP style) and ion hydration (ion–dipole) pictures. */
+(function () {
+'use strict';
+const {f, text, ctl, fs: FS} = CF; const P = CF.P;
+const CAT = {'Ag+': 1, 'Pb2+': 2, 'Ba2+': 2, 'Ca2+': 2, 'Sr2+': 2, 'Mg2+': 2, 'Cu2+': 2, 'Fe3+': 3, 'Zn2+': 2, 'Ni2+': 2, 'Al3+': 3, 'Na+': 1, 'K+': 1, 'NH4+': 1};
+const AN = {'NO3-': 1, 'Cl-': 1, 'Br-': 1, 'I-': 1, 'SO4^2-': 2, 'CO3^2-': 2, 'OH-': 1, 'PO4^3-': 3, 'CrO4^2-': 2, 'S2-': 2, 'CH3COO-': 1};
+// salts: formula -> [cation, anion]
+const SALTS = {AgNO3: ['Ag+', 'NO3-'], 'Pb(NO3)2': ['Pb2+', 'NO3-'], 'Ba(NO3)2': ['Ba2+', 'NO3-'], 'Ca(NO3)2': ['Ca2+', 'NO3-'], 'Sr(NO3)2': ['Sr2+', 'NO3-'], 'Mg(NO3)2': ['Mg2+', 'NO3-'], 'Cu(NO3)2': ['Cu2+', 'NO3-'], 'Fe(NO3)3': ['Fe3+', 'NO3-'], 'Zn(NO3)2': ['Zn2+', 'NO3-'], 'Ni(NO3)2': ['Ni2+', 'NO3-'],
+  BaCl2: ['Ba2+', 'Cl-'], CaCl2: ['Ca2+', 'Cl-'], CuCl2: ['Cu2+', 'Cl-'], NaCl: ['Na+', 'Cl-'], KCl: ['K+', 'Cl-'], NaBr: ['Na+', 'Br-'], KBr: ['K+', 'Br-'], KI: ['K+', 'I-'], NaI: ['Na+', 'I-'],
+  Na2SO4: ['Na+', 'SO4^2-'], K2SO4: ['K+', 'SO4^2-'], Na2CO3: ['Na+', 'CO3^2-'], K2CO3: ['K+', 'CO3^2-'], NaOH: ['Na+', 'OH-'], KOH: ['K+', 'OH-'], Na3PO4: ['Na+', 'PO4^3-'], K3PO4: ['K+', 'PO4^3-'], K2CrO4: ['K+', 'CrO4^2-'], Na2S: ['Na+', 'S2-'], NaCH3COO: ['Na+', 'CH3COO-'], NH4Cl: ['NH4+', 'Cl-']};
+const bare = ion => ion.replace(/\^?\d?[+-]$/, '').replace(/\^/, '');
+function insoluble(c, a) {
+  if (['Na+', 'K+', 'NH4+'].includes(c) || ['NO3-', 'CH3COO-'].includes(a)) return false;
+  if (['Cl-', 'Br-', 'I-'].includes(a)) return ['Ag+', 'Pb2+'].includes(c);
+  if (a === 'SO4^2-') return ['Ba2+', 'Pb2+', 'Sr2+', 'Ca2+', 'Ag+'].includes(c);
+  if (a === 'OH-') return !['Ba2+', 'Sr2+'].includes(c); // Ca(OH)2 counted as insoluble at these amounts
+  return ['CO3^2-', 'PO4^3-', 'S2-', 'CrO4^2-'].includes(a) && !(a === 'CrO4^2-' && ['Ca2+', 'Mg2+', 'Zn2+', 'Ni2+', 'Cu2+', 'Al3+', 'Fe3+'].includes(c));
+}
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function ratio(c, a) { const q = CAT[c], r = AN[a]; const g = gcd(q, r); return [r / g, q / g]; } // [cations, anions] per formula unit
+function formulaOf(c, a) { const [nc, na] = ratio(c, a); const cb = bare(c), ab = bare(a); const poly = s => /[A-Z].*[A-Z]|\d/.test(s.replace(/^\(|\)$/g, '')) && s.length > 2;
+  return `${cb}${nc > 1 ? nc : ''}${na > 1 ? (poly(ab) ? `(${ab})${na}` : `${ab}${na}`) : ab}`; }
+function mix(p) {
+  const s1 = SALTS[p.s1], s2 = SALTS[p.s2]; const [c1, a1] = s1, [c2, a2] = s2;
+  const r1 = ratio(c1, a1), r2 = ratio(c2, a2); const n1 = +p.n1, n2 = +p.n2;
+  const ions1 = {[c1]: n1 * r1[0], [a1]: n1 * r1[1]}, ions2 = {[c2]: n2 * r2[0], [a2]: n2 * r2[1]};
+  const all = {}; for (const o of [ions1, ions2]) for (const k in o) all[k] = (all[k] || 0) + o[k];
+  let ppt = null; for (const [c, a] of [[c1, a2], [c2, a1]]) if (insoluble(c, a)) { ppt = {c, a}; break; }
+  const left = {...all}; let nppt = 0;
+  if (ppt) { const [nc, na] = ratio(ppt.c, ppt.a); nppt = Math.min(Math.floor(all[ppt.c] / nc), Math.floor(all[ppt.a] / na)); left[ppt.c] -= nppt * nc; left[ppt.a] -= nppt * na; ppt.nc = nc; ppt.na = na; ppt.formula = formulaOf(ppt.c, ppt.a); }
+  return {ions1, ions2, all, ppt, nppt, left, c1, a1, c2, a2};
+}
+const rich = s => s.replace(/\(aq\)|\(s\)/g, m => m);
+function precipRender(p, S, W, H, cm) {
+  const m = mix(p); const fs = S.fs;
+  const title = CF.titleOf(cm, ''); const top = (title ? fs * 2.6 : fs * 0.8);
+  const keyNames = [...new Set([m.c1, m.a1, m.c2, m.a2])]; const keyH = p.key ? fs * 3 : 0; const labH = p.labels ? fs * 2 : 0;
+  const nb = p.layout === 'after' ? 1 : 3; const opW = fs * 2.6; const bw = Math.min((W - fs * 2 - (nb - 1) * opW) / nb, (H - top - keyH - labH - fs) * 0.95), bh = bw * 1.05;
+  const totalW = nb * bw + (nb - 1) * opW; const x0 = (W - totalW) / 2;
+  const pal = P.palette(S, P.elementsOf(keyNames)); let svg = P.defs(); if (title) svg += text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'});
+  // particle scale from the fullest beaker
+  const innerW = bw * 0.9, innerH = bh * 0.72; const area = o => Object.entries(o).reduce((s, [k, v]) => s + v * Math.PI * P.species(k).r ** 2, 0);
+  const k = Math.min(fs * 0.95, Math.sqrt(innerW * innerH * 0.26 / Math.max(area(m.ions1), area(m.ions2), area(m.all) * 0.8, 1))) * p.psize;
+  const rng = CF.rng(p.seed || 3);
+  const beaker = (bx, ions, pptN, label) => { const b = P.beaker(bx, top + fs * 0.6, bw, bh, S, {level: 0.8}); svg += b.back;
+    let floorY = b.inner.y + b.inner.h;
+    const items = []; Object.entries(ions).forEach(([name, n]) => { for (let i = 0; i < n; i++) items.push({name, sp: P.species(name)}); });
+    if (pptN > 0) { // lattice clump at the bottom center: alternate cation/anion
+      const c = m.ppt.c, a = m.ppt.a; const cs = Array(pptN * m.ppt.nc).fill(c), as = Array(pptN * m.ppt.na).fill(a); const list = [];
+      const tot = cs.length + as.length; const cols = Math.max(2, Math.min(Math.floor(b.inner.w * 0.8 / (2.0 * k * Math.max(P.species(c).r, P.species(a).r))), Math.ceil(Math.sqrt(tot * 2.2))));
+      const rows = Math.ceil(tot / cols); for (let r = 0; r < rows; r++) for (let cc = 0; cc < cols; cc++) { const want = (r + cc) % 2 ? as : cs, other = want === as ? cs : as; const q = want.shift() || other.shift(); if (q) list.push([q, r, cc]); }
+      const step = 2.0 * k * Math.max(P.species(c).r, P.species(a).r) * 0.93; const usedCols = Math.min(cols, tot); const lx0 = b.inner.x + (b.inner.w - usedCols * step) / 2 + step / 2;
+      list.sort((u, v) => v[1] - u[1]).forEach(([name, r, cc]) => { const rowLen = r === rows - 1 ? tot - cols * (rows - 1) : usedCols; const off = (usedCols - rowLen) * step / 2;
+        svg += P.draw(P.species(name), lx0 + off + cc * step, b.inner.y + b.inner.h - step / 2 - r * step, k, 0, pal, S, {charges: p.charges}); });
+      floorY = b.inner.y + b.inner.h - rows * step - step * 0.2; }
+    const pos = P.scatter(rng, items.map(it => ({r: it.sp.r * k})), {x: b.inner.x, y: b.inner.y, w: b.inner.w, h: floorY - b.inner.y}, 'gas', {pad: 3, gasSep: 1.12});
+    items.forEach((it, i) => { svg += P.draw(it.sp, pos[i].x, pos[i].y, k, pos[i].rot, pal, S, {charges: p.charges}); });
+    svg += b.front;
+    if (p.labels && label) svg += text(bx + bw / 2, top + fs * 0.6 + bh + fs * 1.5, label, {fs, a: 'middle', rich: 'auto', id: 'lab' + Math.round(bx)}); };
+  const lab1 = `${p.s1}(aq)`, lab2 = `${p.s2}(aq)`;
+  if (nb === 3) { beaker(x0, m.ions1, 0, lab1); svg += text(x0 + bw + opW / 2, top + fs * 0.6 + bh * 0.55, '+', {fs: fs * 2, a: 'middle', b: true});
+    beaker(x0 + bw + opW, m.ions2, 0, lab2); const ax = x0 + 2 * bw + opW + fs * 0.4, ay = top + fs * 0.6 + bh * 0.52; svg += CF.arrow(ax, ay, ax + opW - fs * 0.8, ay, {w: S.lw * 1.4, hl: fs * 0.8});
+    const lf = Object.fromEntries(Object.entries(m.left).filter(([, v]) => v > 0)); if (!p.blankAfter) beaker(x0 + 2 * (bw + opW), lf, m.nppt, p.mixLabel || 'After mixing'); else beaker(x0 + 2 * (bw + opW), {}, 0, p.mixLabel || 'After mixing'); }
+  else { const lf = Object.fromEntries(Object.entries(m.left).filter(([, v]) => v > 0)); beaker(x0, lf, m.nppt, p.mixLabel || 'After mixing'); }
+  if (p.key) { const ky = top + fs * 0.6 + bh + labH + fs * 0.6; const kr = P.key(keyNames, fs * 0.6, ky, W - fs * 1.2, Math.min(k, fs * 0.6), pal, S, {center: true, charges: p.charges});
+    svg += `<g data-lid="key"${CF.off.key ? ` transform="translate(${f(CF.off.key[0])} ${f(CF.off.key[1])})"` : ''}>${kr.svg}</g>`; }
+  const ionList = o => Object.entries(o).filter(([, v]) => v > 0).map(([kk, v]) => `${v} ${kk.replace('^', '')}`).join(', ');
+  const facts = [`${p.s1}(aq): ${ionList(m.ions1)}`, `${p.s2}(aq): ${ionList(m.ions2)}`];
+  if (m.ppt) { const [nc, na] = ratio(m.ppt.c, m.ppt.a); facts.push(`Precipitate: ${m.ppt.formula}(s), ${m.nppt} formula unit${m.nppt === 1 ? '' : 's'}`, `Net ionic equation: ${nc > 1 ? nc : ''}${m.ppt.c.replace('^', '')}(aq) + ${na > 1 ? na : ''}${m.ppt.a.replace('^', '')}(aq) → ${m.ppt.formula}(s)`);
+    const spect = Object.keys(m.all).filter(x => x !== m.ppt.c && x !== m.ppt.a); facts.push(`Spectator ions: ${spect.map(x => x.replace('^', '')).join(', ')}`);
+    const lrIon = m.left[m.ppt.c] > 0 ? m.ppt.a : m.left[m.ppt.a] > 0 ? m.ppt.c : null; facts.push(`Limiting ion: ${lrIon ? lrIon.replace('^', '') : 'neither (exact amounts)'}; left in solution: ${ionList(m.left)}`); }
+  else facts.push('No precipitate: every combination is soluble');
+  return {body: svg, facts, key: m.ppt ? `${m.ppt.formula}(s) × ${m.nppt}` : 'no precipitate'};
+}
+const S1 = ['AgNO3', 'Pb(NO3)2', 'Ba(NO3)2', 'Ca(NO3)2', 'Sr(NO3)2', 'Mg(NO3)2', 'Cu(NO3)2', 'Fe(NO3)3', 'Zn(NO3)2', 'Ni(NO3)2', 'BaCl2', 'CaCl2', 'CuCl2'];
+const S2 = ['NaCl', 'KCl', 'NaBr', 'KBr', 'KI', 'NaI', 'Na2SO4', 'K2SO4', 'Na2CO3', 'K2CO3', 'NaOH', 'KOH', 'Na3PO4', 'K3PO4', 'K2CrO4', 'Na2S', 'NaCH3COO', 'NH4Cl'];
+CF.register({
+  render: precipRender, id: 'precip', label: 'Precipitation beakers', group: 'Particles',
+  defaults: {s1: 'AgNO3', n1: 4, s2: 'NaCl', n2: 3, layout: 'three', labels: true, key: true, charges: 'center', psize: 1, seed: 3, blankAfter: false, mixLabel: 'After mixing'},
+  note: 'Two solutions and the mixture after they react, in the AP style. The app uses the solubility rules to find the precipitate, works out the limiting ion, and leaves the spectator and excess ions in solution. Water molecules are not drawn.',
+  controls: p => FS('Solutions', ctl('fig', 's1', 'First solution', 'sel', p, {opts: S1.map(x => [x, x])}) + ctl('fig', 'n1', 'Formula units in the first beaker', 'num', p, {step: 1, min: 0, max: 12}) + ctl('fig', 's2', 'Second solution', 'sel', p, {opts: S2.map(x => [x, x])}) + ctl('fig', 'n2', 'Formula units in the second beaker', 'num', p, {step: 1, min: 0, max: 12}))
+    + FS('Layout', ctl('fig', 'layout', 'Show', 'sel', p, {opts: [['three', 'Both solutions and the mixture'], ['after', 'The mixture only']]}) + ctl('fig', 'blankAfter', 'Leave the mixture beaker empty', 'chk', p) + ctl('fig', 'mixLabel', 'Label for the mixture', 'text', p) + ctl('fig', 'labels', 'Labels under the beakers', 'chk', p) + ctl('fig', 'key', 'Key', 'chk', p))
+    + FS('Particles', ctl('fig', 'psize', 'Particle size (× auto)', 'num', p, {step: 0.1, min: 0.3}) + ctl('fig', 'charges', 'Ion charges', 'sel', p, {opts: [['center', 'On the ion'], ['corner', 'Beside the ion'], ['none', 'Hidden']]}) + ctl('fig', 'seed', 'Arrangement (any number)', 'num', p, {step: 1})),
+  numeric: ['n1', 'n2'],
+  varyDefaults: {vPair: true, vCounts: true},
+  varyControls: o => ctl('vt', 'vPair', 'Different pair of solutions on each form', 'chk', o) + ctl('vt', 'vCounts', 'Different amounts on each form', 'chk', o),
+  vary: (base, o, r, n) => { const pairs = CF.shuffle(r, S1.flatMap(a => S2.filter(b => { const m = mix({s1: a, s2: b, n1: 2, n2: 2}); return m.ppt && m.nppt > 0; }).map(b => [a, b])));
+    return Array.from({length: n}, (_, i) => { const p = {...base}; if (o.vPair) [p.s1, p.s2] = pairs[i % pairs.length]; if (o.vCounts) { p.n1 = 2 + Math.floor(r() * 4); p.n2 = 2 + Math.floor(r() * 4); } p.seed = Math.floor(r() * 1e6); return p; }); },
+  fileName: p => 'precipitation-' + mix(p).ppt?.formula?.replace(/[()]/g, '') || 'mix',
+  test: {mix, insoluble, formulaOf}
+});
+
+/* ---------- hydration ---------- */
+function hydRender(p, S, W, H, cm) {
+  const fs = S.fs; const ions = p.which === 'both' ? [p.cat, p.an] : [p.which === 'cation' ? p.cat : p.an];
+  const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.5;
+  const pal = P.palette(S, P.elementsOf([...ions, 'H2O']));
+  let svg = P.defs(); if (title) svg += text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'});
+  const cellW = W / ions.length, cy = top + (H - top) / 2 - (p.labels ? fs * 0.6 : 0);
+  const w = P.species('H2O'); const nW = Math.max(3, Math.min(10, +p.nw));
+  ions.forEach((ion, j) => { const sp = P.species(ion); const pos = sp.charge > 0;
+    const R = Math.min(cellW, H - top - fs * 3) / 2 * 0.9; // room for the shell
+    const du = Math.max(sp.r + w.r * (pos ? 1.0 : 1.2), nW * w.r * 1.12 / Math.PI); const k = R / (du + w.r * 1.1) * p.psize; const cx = cellW * (j + 0.5);
+    const dist = du * k;
+    let shell = '', lines = '';
+    for (let i = 0; i < nW; i++) { const ang = 360 * i / nW + (p.tilt ? 15 : 0); const a = ang * Math.PI / 180; const wx = cx + dist * Math.cos(a), wy = cy + dist * Math.sin(a);
+      // H2O template: O at the bottom-middle, H atoms above; its O→(H midpoint) direction points to -y. Orient: cation -> O faces ion; anion -> one H faces ion
+      const rot = pos ? ang - 90 : ang + 38;
+      // place so the facing atom is nearest
+      shell += P.draw(w, wx, wy, k, rot, pal, S, {symbols: p.symbols});
+      if (p.dipole) { const inner = (sp.r * k) + 2, outer = dist - w.r * k * 0.6; lines += `<line x1="${f(cx + inner * Math.cos(a))}" y1="${f(cy + inner * Math.sin(a))}" x2="${f(cx + outer * Math.cos(a))}" y2="${f(cy + outer * Math.sin(a))}" stroke="#555" stroke-width="${f(S.lw * 0.7)}" stroke-dasharray="2 2"/>`; }
+      if (p.partial && i % Math.max(1, Math.floor(nW / 3)) === 0) { const d2 = dist + w.r * k * 1.25; shell += text(cx + d2 * Math.cos(a) + (pos ? 0 : 0), cy + d2 * Math.sin(a) + fs * 0.3, pos ? 'δ+' : 'δ−', {fs: fs * 0.8, a: 'middle', halo: true}); }
+    }
+    svg += lines + shell + P.draw(sp, cx, cy, k, 0, pal, S, {charges: 'center', symbols: false});
+    if (p.labels) svg += text(cx, H - fs * 0.6, P.label(ion), {fs, a: 'middle', rich: 'auto', b: true, id: 'hl' + j});
+  });
+  const facts = ions.map(ion => { const pos = P.species(ion).charge > 0; return `${ion}: water molecules point their ${pos ? 'partially negative oxygen' : 'partially positive hydrogen'} ends toward the ${pos ? 'cation' : 'anion'} (ion–dipole attraction)`; });
+  return {body: svg, facts, key: facts.join(' ')};
+}
+CF.register({
+  render: hydRender, id: 'hydration', label: 'Hydrated ions', group: 'Particles',
+  defaults: {which: 'both', cat: 'Na+', an: 'Cl-', nw: 6, psize: 1, dipole: false, partial: false, labels: true, symbols: false, tilt: false},
+  note: 'Water molecules around a dissolved ion with the correct orientation: oxygen toward cations, hydrogen toward anions.',
+  controls: p => FS('Ions', ctl('fig', 'which', 'Show', 'sel', p, {opts: [['both', 'A cation and an anion'], ['cation', 'The cation only'], ['anion', 'The anion only']]}) + ctl('fig', 'cat', 'Cation', 'sel', p, {opts: ['Li+', 'Na+', 'K+', 'Mg2+', 'Ca2+', 'Al3+', 'Ag+', 'Cu2+'].map(x => [x, x])}) + ctl('fig', 'an', 'Anion', 'sel', p, {opts: ['F-', 'Cl-', 'Br-', 'I-', 'O2-', 'S2-'].map(x => [x, x])}) + ctl('fig', 'nw', 'Water molecules around each ion', 'num', p, {step: 1, min: 3, max: 10}))
+    + FS('Labels', ctl('fig', 'dipole', 'Dashed ion–dipole lines', 'chk', p) + ctl('fig', 'partial', 'Partial charges (δ+, δ−)', 'chk', p) + ctl('fig', 'symbols', 'Element symbols on atoms', 'chk', p) + ctl('fig', 'labels', 'Name the ions', 'chk', p) + ctl('fig', 'psize', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
+  fileName: () => 'hydrated-ions'
+});
+})();
+
 /* ChemFig Studio interface: tabs, controls, preview, label dragging, files, versions. */
 (function () {
 'use strict';
 const {$, esc, ctl, clone, toast} = CF;
 const CATS = [['Equations & tables', ['equation', 'table', 'ratetable']], ['Acids & equilibrium', ['titration', 'species', 'lechatelier', 'gibbs']], ['Kinetics & energy', ['kinetics', 'energy', 'mb', 'heating', 'calor']],
-  ['States & solutions', ['phase', 'vapor', 'solubility', 'beer', 'spectrum']], ['Atoms', ['pes', 'massspec', 'ionization']]];
-const SOON = ['Particle diagrams', 'Lewis & VSEPR', 'IMF diagrams', 'Solids & alloys', 'Lab setups', 'Electrochemistry'];
+  ['States & solutions', ['phase', 'vapor', 'solubility', 'beer', 'spectrum']], ['Atoms', ['pes', 'massspec', 'ionization']], ['Particles', ['pbox', 'rxparticles', 'precip', 'hydration']]];
+const SOON = ['Lewis & VSEPR', 'IMF diagrams', 'Solids & alloys', 'Lab setups', 'Electrochemistry'];
 const catOf = id => (CATS.find(c => c[1].includes(id)) || CATS[0]);
 const COMMON = {size: 'test', w: 5, h: 3.25, font: 'Arial, Helvetica, sans-serif', fs: 10, lw: 1.25, mode: 'color', curve: '#1f4fa3', grid: false, transp: false, titleMode: 'auto', title: '', xl: '', yl: '', stamp: true};
 const KEY = 'chemfig2';

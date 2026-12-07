@@ -14,7 +14,7 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Mac app** | Open `ChemFig-Studio_x.y.z_universal.dmg` and drag the app to Applications | Not signed by Apple yet, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and choose **Open Anyway**. If that option doesn't appear, use the single file below instead. |
 | **Single file** | Double-click `dist/chemfig-studio.html` | Opens in Chrome, Edge, Safari or Firefox on any computer, including Chromebooks. Nothing to install. The file carries a lock that stops it from sending or loading anything. |
 
-## What it makes (version 0.2)
+## What it makes (version 0.3)
 
 | Figure | What you control |
 |---|---|
@@ -38,6 +38,10 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Absorbance spectra** | Food dyes, permanganate, copper(II) sulfate or your own peaks, λmax, a visible color strip. |
 | **Mass spectra** | Isotope patterns for 24 elements, diatomic molecules such as Cl₂ and Br₂, the average atomic mass in the key. |
 | **Ionization energy** | Successive energies with the big jump highlighted, or first ionization energy across elements 1 to 36. |
+| **Particle boxes** | Any particles in any boxes: phases, elements, compounds and mixtures, gas mixtures, strong and weak acids, buffers, Q vs K. Solids pack, liquids settle, gases spread out. Captions can name each box as an element, compound or mixture. |
+| **Reaction particles** | Before and after boxes for any balanced equation, with the limiting reactant and leftovers worked out, or an empty after box for students. |
+| **Precipitation beakers** | The AP-style picture: two solutions, then the mixture with the solid at the bottom and the spectator and excess ions left in solution. Uses the solubility rules and gives the net ionic equation in the key. |
+| **Hydrated ions** | Water molecules around cations and anions with the correct orientation, ion–dipole lines and partial charges. |
 
 Every figure can:
 

@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {console, Math, JSON, Map, Set, Array, Object, String, Number, TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer};
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js'])
+for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js', 'figures/periodic.js', 'figures/calor.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, {filename: f});
 const CF = ctx.CF; let fail = 0;
 const near = (name, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${(+got).toFixed(3)} (expected ${want} ± ${tol})`); };
@@ -52,5 +52,10 @@ near('ether vapor pressure at 20 °C (mmHg, real ~440)', V.vp(26.5, 34.6, 20) * 
 { const sim = CF.figs.lechatelier.test.simulate({reac: 'N2 + 3H2', prod: '2NH3', K: 0.5, init: '1.0, 3.0, 0', tmax: 300, speed: 0.02, events: ''});
   const c = sim.out[sim.out.length - 1].c; near('simulation reaches Q = K', c[2] ** 2 / (c[0] * c[1] ** 3), 0.5, 0.01);
   near('nitrogen mass balance', c[0] + c[2] / 2, 1.0, 1e-6); }
+{ const M = CF.figs.massspec.test; const avg = el => { const pk = M.peaks({el}); return pk.reduce((s, q) => s + q[1] * q[2], 0) / pk.reduce((s, q) => s + q[2], 0); };
+  near('Cl average atomic mass from isotopes', avg('Cl'), 35.45, 0.01); near('Cu average atomic mass', avg('Cu'), 63.55, 0.01); near('Mg average atomic mass', avg('Mg'), 24.31, 0.01);
+  const c2 = M.peaks({el: 'Cl', diatomic: true}); near('Cl2 peaks 70:72 ratio about 9:6', c2[0][2] / c2[1][2], 1.56, 0.02); }
+{ const T = CF.figs.calor.test.temp; const p = {Ti: 22, Tf: 28.6, tmix: 60, tau: 12, drift: 0.008};
+  near('calorimetry: extrapolated line meets Tf at mixing', T(p, 400) + 0.008 * 340, 28.6, 0.01); }
 console.log(fail ? `${fail} check(s) failed` : 'All science checks passed');
 process.exit(fail ? 1 : 0);

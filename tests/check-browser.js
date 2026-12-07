@@ -13,7 +13,7 @@ const file = 'file://' + path.resolve(__dirname, '..', 'dist', 'chemfig-studio.h
   const title = await pg.title(); console.log(title);
   const out = path.resolve(__dirname, 'shots'); fs.mkdirSync(out, {recursive: true});
   for (const id of await pg.evaluate(() => CF.order)) {
-    await pg.click(`[data-type="${id}"]`); await new Promise(r => setTimeout(r, 300));
+    await pg.evaluate(t => CF.pickType(t), id); await new Promise(r => setTimeout(r, 300));
     await pg.screenshot({path: path.join(out, id + '.png')});
   }
   await b.close();

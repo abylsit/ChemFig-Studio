@@ -2,7 +2,10 @@
 (function () {
 'use strict';
 const {$, esc, ctl, clone, toast} = CF;
-const SOON = ['Kinetics & energy diagrams', 'Particle diagrams', 'Phase diagrams', 'Lewis & VSEPR', 'IMF diagrams', 'Solids & alloys', 'Lab setups', 'Electrochemistry'];
+const CATS = [['Equations & tables', ['equation', 'table', 'ratetable']], ['Acids & equilibrium', ['titration', 'species', 'lechatelier', 'gibbs']], ['Kinetics & energy', ['kinetics', 'energy', 'mb', 'heating', 'calor']],
+  ['States & solutions', ['phase', 'vapor', 'solubility', 'beer', 'spectrum']], ['Atoms', ['pes', 'massspec', 'ionization']]];
+const SOON = ['Particle diagrams', 'Lewis & VSEPR', 'IMF diagrams', 'Solids & alloys', 'Lab setups', 'Electrochemistry'];
+const catOf = id => (CATS.find(c => c[1].includes(id)) || CATS[0]);
 const COMMON = {size: 'test', w: 5, h: 3.25, font: 'Arial, Helvetica, sans-serif', fs: 10, lw: 1.25, mode: 'color', curve: '#1f4fa3', grid: false, transp: false, titleMode: 'auto', title: '', xl: '', yl: '', stamp: true};
 const KEY = 'chemfig2';
 let st; try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { st = null; }
@@ -27,9 +30,12 @@ function styleControls() {
 }
 function drawControls() { $('#ctl').innerHTML = fig().controls(P()) + styleControls(); }
 function drawTabs() {
-  let last = '';
-  $('#tabs').innerHTML = CF.order.map(id => { const F = CF.figs[id]; const g = F.group !== last && last; last = F.group; return `<button class="tab${g ? ' grp-start' : ''}" role="tab" data-type="${id}" aria-selected="${st.type === id}">${esc(F.label)}</button>`; }).join('')
+  // any registered figure not listed in CATS goes into the last group so nothing is hidden
+  const listed = CATS.flatMap(c => c[1]); const extra = CF.order.filter(id => !listed.includes(id)); if (extra.length) CATS[CATS.length - 1][1].push(...extra);
+  const cur = catOf(st.type);
+  $('#tabs').innerHTML = CATS.map(c => `<button class="tab" role="tab" data-cat="${esc(c[0])}" aria-selected="${c === cur}">${esc(c[0])}</button>`).join('')
     + SOON.map((s, i) => `<button class="tab${i ? '' : ' grp-start'}" disabled title="Coming in a later version">${esc(s)}</button>`).join('');
+  $('#chips').innerHTML = cur[1].filter(id => CF.figs[id]).map(id => `<button class="chip" data-type="${id}" aria-pressed="${st.type === id}">${esc(CF.figs[id].label)}</button>`).join('');
 }
 
 /* ---------- preview ---------- */
@@ -58,7 +64,10 @@ function onCtl(e) {
   soon(); soonVersions();
 }
 $('#ctl').addEventListener('input', onCtl); $('#ctl').addEventListener('change', onCtl);
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (!b) return; st.type = b.dataset.type; versions = []; drawTabs(); drawControls(); drawVHead(); drawVersions(); draw(); });
+CF.pickType = t => pickType(t);
+const pickType = t => { st.type = t; versions = []; drawTabs(); drawControls(); drawVHead(); drawVersions(); draw(); };
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; const c = CATS.find(x => x[0] === b.dataset.cat); if (c && !c[1].includes(st.type)) pickType(st.lastIn && c[1].includes(st.lastIn[c[0]]) ? st.lastIn[c[0]] : c[1][0]); });
+$('#chips').addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (!b) return; st.lastIn = st.lastIn || {}; st.lastIn[catOf(b.dataset.type)[0]] = b.dataset.type; pickType(b.dataset.type); });
 
 /* ---------- drag labels ---------- */
 const paper = $('#paper'); let drag = null;

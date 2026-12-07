@@ -10,27 +10,43 @@ const SHELLS = [['1s', 2], ['2s', 2], ['2p', 6], ['3s', 2], ['3p', 6], ['4s', 2]
 const peaksOf = Z => { let left = Z; const pk = []; SHELLS.forEach(([n, cap], i) => { if (left <= 0) return; const e = Math.min(cap, left); left -= e; pk.push({sub: n, n: e, E: BE[Z][i]}); }); return pk; };
 function render(p, S, W, H, cm) {
   const Z = +p.Z, pk = peaksOf(Z); const Es = pk.map(q => q.E);
-  const emin = Math.min(...Es), emax = Math.max(...Es); const log = p.scale === 'log';
-  const x0 = log ? 10 ** (Math.floor(Math.log10(emin / 1.6) * 2) / 2) : 0, x1 = log ? 10 ** (Math.ceil(Math.log10(emax * 1.6) * 2) / 2) : niceCeil(emax * 1.08);
+  const emin = Math.min(...Es), emax = Math.max(...Es); const brk = p.scale === 'broken' && pk.length > 1; const log = p.scale === 'log';
+  // broken axis: split peaks at large energy ratios (up to 3 segments); the lowest segment starts at 0 and gets the most room
+  let segsDef = null;
+  if (brk) { const srt = [...Es].sort((x, y) => x - y); const gaps = [];
+    for (let i = 0; i < srt.length - 1; i++) gaps.push({i, r: srt[i + 1] / srt[i]});
+    const cut = gaps.filter(g => g.r > 3.5 && srt[g.i + 1] > 8).sort((x, y) => y.r - x.r).slice(0, 2).map(g => g.i).sort((x, y) => x - y);
+    if (!cut.length) cut.push(gaps.sort((x, y) => y.r - x.r)[0].i);
+    const groups = []; let st0 = 0; for (const c of cut) { groups.push(srt.slice(st0, c + 1)); st0 = c + 1; } groups.push(srt.slice(st0));
+    const gapW = 0.05, hiW = groups.slice(1).map(g => g.length > 1 ? 0.3 : 0.2); const loW = 1 - hiW.reduce((x, y) => x + y, 0) - gapW * hiW.length;
+    let u = 0; segsDef = groups.map((g, k) => { const lo = k === 0 ? 0 : Math.min(...g) * 0.88, hi = k === 0 ? niceCeil(Math.max(...g) * 1.15) : Math.max(...g) * 1.1; const w = k === 0 ? loW : hiW[k - 1];
+      const d = {lo, hi, u0: u, u1: u + w}; u += w + gapW; return d; }); }
+  const U = brk ? E => { let best = segsDef[0]; for (const d of segsDef) if (E >= d.lo - (d.hi - d.lo) * 0.2) best = d; return best.u0 + (best.u1 - best.u0) * (Math.max(E, best.lo) - best.lo) / (best.hi - best.lo); } : E => E;
+  const x0 = brk ? 0 : log ? 10 ** (Math.floor(Math.log10(emin / 1.6) * 2) / 2) : 0, x1 = brk ? 1 : log ? 10 ** (Math.ceil(Math.log10(emax * 1.6) * 2) / 2) : niceCeil(emax * 1.08);
   const nmax = Math.max(...pk.map(q => q.n)); const labLines = (p.sub || p.cnt ? 1 : 0) + (p.ev ? 1 : 0); const y1 = nmax + 1 + labLines * 0.9;
   let xt = null;
   if (log) { xt = []; for (let d = Math.floor(Math.log10(x0)); d <= Math.ceil(Math.log10(x1)); d++) for (const m of [1, 2, 3, 4, 5, 6, 7, 8, 9]) { const v = m * 10 ** d; if (v < x0 * 0.999 || v > x1 * 1.001) continue; xt.push({v, l: m === 1 ? String(+v.toPrecision(3)) : '', minor: m !== 1}); } }
+  if (brk) { xt = []; segsDef.forEach((d, k) => { const nn = CF.nice(d.lo, d.hi, k === 0 ? 4 : 2); nn.t.filter(v => v >= d.lo - 1e-9 && v <= d.hi + 1e-9).forEach(v => xt.push({v: U(v), l: String(+v.toFixed(CF.decs(nn.step)))})); }); }
   const yt = []; for (let v = 0; v <= Math.floor(y1); v += (nmax > 6 ? 2 : 1)) yt.push({v, l: String(v)});
   const nm = p.hideName ? 'element X' : `${ELN[Z]} (${EL[Z]})`;
   const fr = frame(S, W, H, {x0, x1, y0: 0, y1, log, rev: p.dir === 'left', xt, yt, noXl: !p.tickVals, noYl: !p.tickVals, yw: p.tickVals ? 4.2 : 2.6,
     xl: cm.xl || `Binding energy (MJ/mol)${log ? ', log scale' : ''}`, yl: cm.yl || 'Relative number of electrons', title: CF.titleOf(cm, `Photoelectron spectrum of ${nm}`)});
-  const {X, Y} = fr; const fs = S.fs, sfs = fs * 0.88;
+  const X = brk ? E => fr.X(U(E)) : fr.X, {Y} = fr; const fs = S.fs, sfs = fs * 0.88;
   const lx0 = Math.log10(log ? x0 : Math.max(emin / 4, 1e-3)), lx1 = Math.log10(x1);
-  const sig = p.w * x1 * 0.4;
-  const G = x => pk.reduce((s, r) => { const d = log ? (Math.log10(x) - Math.log10(r.E)) / p.w : (x - r.E) / sig; return s + r.n * Math.exp(-0.5 * d * d); }, 0);
-  const pts = []; const N = 2400;
-  for (let i = 0; i <= N; i++) { const x = log ? 10 ** (lx0 + (lx1 - lx0) * i / N) : x1 * i / N; pts.push([x, G(x)]); }
-  for (const q of pk) pts.push([q.E, G(q.E)]);
-  pts.sort((a, b) => a[0] - b[0]);
-  const line = pts.map((q, i) => (i ? 'L' : 'M') + f(X(Math.max(q[0], 1e-9))) + ',' + f(Y(q[1]))).join('');
+  const segOf = E => segsDef.reduce((b0, d) => E >= d.lo - (d.hi - d.lo) * 0.2 ? d : b0, segsDef[0]);
+  const sigOf = r => { if (!brk) return p.w * x1 * 0.4; const d = segOf(r.E); return p.w * 0.4 * (d.hi - d.lo) * (0.6 / (d.u1 - d.u0)) * 0.7; };
+  const G = x => pk.reduce((s, r) => { const d = log ? (Math.log10(x) - Math.log10(r.E)) / p.w : (x - r.E) / sigOf(r); return s + r.n * Math.exp(-0.5 * d * d); }, 0);
+  const segs = []; const N = 2400;
+  if (brk) { for (const [a, b2] of segsDef.map(d => [d.lo, d.hi])) { const seg = []; for (let i = 0; i <= N / 2; i++) { const x = a + (b2 - a) * i / (N / 2); seg.push([x, G(x)]); } pk.forEach(q => { if (q.E >= a && q.E <= b2) seg.push([q.E, G(q.E)]); }); seg.sort((m, n2) => m[0] - n2[0]); segs.push(seg); } }
+  else { const seg = []; for (let i = 0; i <= N; i++) { const x = log ? 10 ** (lx0 + (lx1 - lx0) * i / N) : x1 * i / N; seg.push([x, G(x)]); } for (const q of pk) seg.push([q.E, G(q.E)]); seg.sort((a, b) => a[0] - b[0]); segs.push(seg); }
+  const pts = segs.flat();
   let body = '';
-  if (p.fill && S.fill !== 'none') body += `<path d="${line}L${f(X(pts[pts.length - 1][0]))},${f(Y(0))}L${f(X(Math.max(pts[0][0], 1e-9)))},${f(Y(0))}Z" fill="${S.fill}" stroke="none"/>`;
-  body += `<path d="${line}" fill="none" stroke="${S.curve}" stroke-width="${f(S.lw * 1.4)}" stroke-linejoin="round"/>`;
+  segs.forEach(seg => { const line = seg.map((q, i) => (i ? 'L' : 'M') + f(X(Math.max(q[0], 1e-9))) + ',' + f(Y(q[1]))).join('');
+    if (p.fill && S.fill !== 'none') body += `<path d="${line}L${f(X(seg[seg.length - 1][0]))},${f(Y(0))}L${f(X(Math.max(seg[0][0], 1e-9)))},${f(Y(0))}Z" fill="${S.fill}" stroke="none"/>`;
+    body += `<path d="${line}" fill="none" stroke="${S.curve}" stroke-width="${f(S.lw * 1.4)}" stroke-linejoin="round"/>`; });
+  let brkMarks = '';
+  if (brk) { const yb = Y(0), h = fs * 0.55; for (let k = 1; k < segsDef.length; k++) { const ga = fr.X(segsDef[k - 1].u1), gb = fr.X(segsDef[k].u0); const xa = Math.min(ga, gb), xb2 = Math.max(ga, gb);
+    brkMarks += `<rect x="${f(xa + 1)}" y="${f(yb - S.lw * 2)}" width="${f(xb2 - xa - 2)}" height="${f(S.lw * 4)}" fill="#fff"/>` + [xa, xb2].map(x => `<line x1="${f(x - h * 0.35)}" y1="${f(yb + h * 0.6)}" x2="${f(x + h * 0.35)}" y2="${f(yb - h * 0.6)}" stroke="#000" stroke-width="${f(S.lw)}"/>`).join(''); } }
   let ann = ''; const placed = [];
   [...pk].sort((a, b) => X(a.E) - X(b.E)).forEach(q => {
     const x = X(q.E); const lines = []; if (p.ev) lines.push(String(q.E));
@@ -45,13 +61,13 @@ function render(p, S, W, H, cm) {
   });
   const cfg = pk.map(q => q.sub + sup(q.n)).join(' ');
   const facts = [`Element: ${ELN[Z]} (${EL[Z]}), Z = ${Z}`, `Electron configuration: ${cfg}`, ...pk.map(q => `${q.sub}: ${q.n} e⁻, binding energy ≈ ${q.E} MJ/mol`), `Peaks from left to right on the figure: ${(p.dir === 'left' ? [...pk].sort((a, b) => b.E - a.E) : [...pk].sort((a, b) => a.E - b.E)).map(q => q.sub).join(', ')}`];
-  return {body: fr.under + body + fr.over + ann, facts, key: `${ELN[Z]} (${EL[Z]}), ${cfg}`};
+  return {body: fr.under + body + fr.over + brkMarks + ann, facts, key: `${ELN[Z]} (${EL[Z]}), ${cfg}`};
 }
 CF.register({
   render, id: 'pes', label: 'PES spectrum', group: 'Graphs',
-  defaults: {Z: 11, dir: 'left', scale: 'log', w: 0.03, sub: true, cnt: true, ev: false, hideName: false, fill: true, tickVals: true},
+  defaults: {Z: 11, dir: 'left', scale: 'broken', w: 0.03, sub: true, cnt: true, ev: false, hideName: false, fill: true, tickVals: true},
   note: 'Binding energies are approximate values from standard teaching tables; peak height is proportional to the number of electrons.',
-  controls: p => FS('Element', ctl('fig', 'Z', 'Element', 'sel', p, {opts: EL.slice(1).map((e, i) => [i + 1, `${i + 1}  ${e}, ${ELN[i + 1]}`])}) + ctl('fig', 'dir', 'Energy axis', 'sel', p, {opts: [['left', 'Increases to the left (AP style)'], ['right', 'Increases to the right']]}) + ctl('fig', 'scale', 'Energy scale', 'sel', p, {opts: [['log', 'Logarithmic'], ['linear', 'Linear']]}) + ctl('fig', 'w', 'Peak width', 'num', p, {step: 0.005, min: 0.005}))
+  controls: p => FS('Element', ctl('fig', 'Z', 'Element', 'sel', p, {opts: EL.slice(1).map((e, i) => [i + 1, `${i + 1}  ${e}, ${ELN[i + 1]}`])}) + ctl('fig', 'dir', 'Energy axis', 'sel', p, {opts: [['left', 'Increases to the left (AP style)'], ['right', 'Increases to the right']]}) + ctl('fig', 'scale', 'Energy scale', 'sel', p, {opts: [['log', 'Logarithmic'], ['broken', 'Linear with a break (AP style)'], ['linear', 'Linear']]}) + ctl('fig', 'w', 'Peak width', 'num', p, {step: 0.005, min: 0.005}))
     + FS('Annotations', ctl('fig', 'sub', 'Label subshells', 'chk', p) + ctl('fig', 'cnt', 'Show electron counts', 'chk', p) + ctl('fig', 'ev', 'Show binding energies', 'chk', p) + ctl('fig', 'fill', 'Fill peaks', 'chk', p) + ctl('fig', 'tickVals', 'Numbers on axes', 'chk', p) + ctl('fig', 'hideName', 'Hide element identity', 'chk', p)),
   numeric: ['Z'],
   varyDefaults: {zLo: 3, zHi: 20},

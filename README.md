@@ -14,7 +14,7 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Mac app** | Open `ChemFig-Studio_x.y.z_universal.dmg` and drag the app to Applications | Not signed by Apple yet, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and choose **Open Anyway**. If that option doesn't appear, use the single file below instead. |
 | **Single file** | Double-click `dist/chemfig-studio.html` | Opens in Chrome, Edge, Safari or Firefox on any computer, including Chromebooks. Nothing to install. The file carries a lock that stops it from sending or loading anything. |
 
-## What it makes (version 0.1)
+## What it makes (version 0.2)
 
 | Figure | What you control |
 |---|---|
@@ -22,7 +22,22 @@ Everything here is original work, built from the science up. AP Chemistry is the
 | **Data tables** | Paste from Excel or Google Sheets. Journal-style rules or full grid, automatic subscripts (CH3COOH becomes CH₃COOH), superscripts, scientific notation. |
 | **Titration curves** | Strong, weak, diprotic and triprotic acids, weak and strong bases. Exact pH from the full charge balance. Equivalence and half-equivalence points, buffer region, indicator range. |
 | **Heating and cooling curves** | Any substance and mass, time or heat on the x-axis, phase labels, lettered segments, qualitative mode with no numbers. |
-| **Photoelectron spectra** | Elements 1 to 21, AP-style reversed log axis, subshell labels, electron counts, binding energies. |
+| **Photoelectron spectra** | Elements 1 to 21, AP-style reversed axis with breaks (or log scale), subshell labels, electron counts, binding energies. |
+| **Initial rates tables** | Rows computed from the rate law you set, so every experiment is consistent. |
+| **Kinetics plots** | Zero, first and second order: [A], ln[A] and 1/[A] vs time, side by side or alone, with half-lives, slopes and data scatter. |
+| **Energy diagrams** | One or more steps, intermediates, transition states, a catalyzed path, Ea and ΔH arrows. |
+| **Maxwell–Boltzmann** | Speed or kinetic energy distributions for any gases and temperatures, characteristic speeds, the fraction above Ea shaded. |
+| **Calorimetry curves** | Temperature vs time with the extrapolation back to mixing, ΔT, and q and ΔH in the answer key. |
+| **Species vs pH** | Fraction of each form of a mono-, di- or triprotic acid, pKa lines, the percentages at any pH. |
+| **Equilibrium over time** | Concentration vs time from the rate laws, with species added or removed, volume changes and temperature changes (Le Chatelier). |
+| **ΔG vs T** | ΔG° = ΔH° − TΔS° lines, the crossover temperature, all four sign combinations. |
+| **Phase diagrams** | AP-style schematic diagrams for water, carbon dioxide or your own values, with triple and critical points, the 1 atm line and normal transition points, or letters for questions. |
+| **Vapor pressure** | Curves from measured data for common liquids, or ln P vs 1/T straight lines. |
+| **Solubility curves** | Twelve common salts and gases, a printed-chart grid, a point to classify as saturated, unsaturated or supersaturated. |
+| **Beer's law** | Calibration line from standards with scatter, best-fit equation, R², and an unknown read off the line. |
+| **Absorbance spectra** | Food dyes, permanganate, copper(II) sulfate or your own peaks, λmax, a visible color strip. |
+| **Mass spectra** | Isotope patterns for 24 elements, diatomic molecules such as Cl₂ and Br₂, the average atomic mass in the key. |
+| **Ionization energy** | Successive energies with the big jump highlighted, or first ionization energy across elements 1 to 36. |
 
 Every figure can:
 

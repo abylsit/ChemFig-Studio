@@ -37,6 +37,7 @@ function drawLewis(m, st, x0, y0, U, S, p, o = {}) {
 }
 // extent of a structure in bond units (for fitting)
 function extent(m) { const xs = m.atoms.map(a => a[1]), ys = m.atoms.map(a => a[2]); return {w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2}; }
+M.draw = drawLewis; M.lpSlots = lpSlots; M.extent = extent; M.qs = qs;
 function lewisRender(p, S, W, H, cm) {
   const keys = String(p.list || '').split(/[,\s]+/).filter(k => M.LIB[k]); const mk = keys.length ? keys : [p.mol];
   const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.4; const capH = p.names ? fs * 1.8 : 0;

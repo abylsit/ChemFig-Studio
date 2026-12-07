@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {console, Math, JSON, Map, Set, Array, Object, String, Number, TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer};
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['core.js', 'controls.js', 'particles.js', 'molecules.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js', 'figures/periodic.js', 'figures/calor.js', 'figures/pbox.js', 'figures/precip.js', 'figures/lewis.js'])
+for (const f of ['core.js', 'controls.js', 'particles.js', 'molecules.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js', 'figures/periodic.js', 'figures/calor.js', 'figures/pbox.js', 'figures/precip.js', 'figures/lewis.js', 'figures/imf.js', 'figures/acid.js', 'figures/organic.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, {filename: f});
 const CF = ctx.CF; let fail = 0;
 const near = (name, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${(+got).toFixed(3)} (expected ${want} ± ${tol})`); };
@@ -71,5 +71,20 @@ near('ether vapor pressure at 20 °C (mmHg, real ~440)', V.vp(26.5, 34.6, 20) * 
   near('N2O best: N≡N–O (triple first)', st('n2o')[0].orders[0], 3, 0); near('water: 2 lone pairs on O', st('h2o')[0].lps[0], 2, 0);
   const v = CF.figs.vsepr.test.vseprData; near('SF4 is seesaw', v('sf4', 'fc').g.shape[0] === 'seesaw' ? 1 : 0, 1, 0); near('XeF4 is square planar', v('xef4', 'fc').g.shape[0] === 'square planar' ? 1 : 0, 1, 0);
   near('NH3 trigonal pyramidal', v('nh3', 'fc').g.shape[0] === 'trigonal pyramidal' ? 1 : 0, 1, 0); near('ClF3 T-shaped', v('clf3', 'fc').g.shape[0] === 'T-shaped' ? 1 : 0, 1, 0); }
+{ const T = CF.figs.imf.test; const has = (a, b, x) => T.forces(a, b).includes(x) ? 1 : 0;
+  near('H2O/H2O strongest is H-bonding', T.forces('h2o', 'h2o')[0] === 'hb' ? 1 : 0, 1, 0); near('HCl/HCl dipole-dipole, no H-bond', has('hcl', 'hcl', 'dd') - has('hcl', 'hcl', 'hb'), 1, 0);
+  near('CH4/CH4 only dispersion', T.forces('ch4', 'ch4').length, 1, 0); near('Na+/H2O ion-dipole first', T.forces('na+', 'h2o')[0] === 'id' ? 1 : 0, 1, 0);
+  near('CH3OCH3 cannot H-bond with itself', has('ch3och3', 'ch3och3', 'hb'), 0, 0); near('CH3OCH3 accepts an H-bond from water', has('ch3och3', 'h2o', 'hb'), 1, 0);
+  near('HCl/Ar dipole-induced dipole', has('hcl', 'ar', 'did'), 1, 0);
+  const sc = T.pairScene('h2o', 'h2o', {}); const L = sc.links[0]; near('H-bond length 1.75 bond units', Math.hypot(L.a[0] - L.b[0], L.a[1] - L.b[1]), 1.75, 0.01);
+  near('water cluster has 5 molecules', T.networkScene('h2o', {}).items.length, 5, 0); }
+{ const T = CF.figs.acidstrength.test; const M = CF.M; const ew = k => T.ewArrows(M.LIB[k], M.structures(k, 'fc')[0]);
+  near('HOCl arrows: O-H and O-Cl', ew('hocl').length, 2, 0); near('CCl3COOH arrows reach all 3 Cl and the C=O', ew('ccl3cooh').length, 7, 0);
+  near('acetic acid arrow only to the C=O O', ew('ch3cooh').length, 3, 0); near('HOCl Ka > HOBr Ka', T.KA.hocl > T.KA.hobr ? 1 : 0, 1, 0); }
+{ const T = CF.figs.organic.test; const c = k => T.condensed(T.parse(T.LIB[k][0])); const gs = k => T.groups(T.parse(T.LIB[k][0])).map(g => g.t).sort().join(',');
+  near('ethanol condensed CH3CH2OH', c('ethanol') === 'CH3CH2OH' ? 1 : 0, 1, 0); near('acetic acid condensed CH3COOH', c('acetic') === 'CH3COOH' ? 1 : 0, 1, 0); near('methyl ethanoate CH3COOCH3', c('methylacetate') === 'CH3COOCH3' ? 1 : 0, 1, 0);
+  near('diethyl ether CH3CH2OCH2CH3', c('diethylether') === 'CH3CH2OCH2CH3' ? 1 : 0, 1, 0); near('propene CH3CH=CH2', c('propene') === 'CH3CH=CH2' ? 1 : 0, 1, 0);
+  near('benzene is C6H6', T.hill(T.parse('c1ccccc1')) === 'C6H6' ? 1 : 0, 1, 0); near('glucose-free check: glycine groups', gs('glycine') === 'acid,amine' ? 1 : 0, 1, 0); near('aspirin groups', gs('aspirin') === 'acid,arene,ester' ? 1 : 0, 1, 0);
+  near('acetamide is an amide, not an amine', gs('acetamide') === 'amide' ? 1 : 0, 1, 0); near('propanone ketone', gs('propanone') === 'ketone' ? 1 : 0, 1, 0); }
 console.log(fail ? `${fail} check(s) failed` : 'All science checks passed');
 process.exit(fail ? 1 : 0);

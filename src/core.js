@@ -1,5 +1,5 @@
 /* ChemFig Studio core: helpers, plotting frame, text, style, registry, export.
-   Original work by Andrew Irvine, CC BY-NC-SA 4.0. */
+   Original work by Andrew Irvine, PolyForm Noncommercial 1.0.0. */
 var CF = window.CF = {figs: {}, order: []};
 (function () {
 'use strict';

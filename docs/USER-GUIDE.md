@@ -141,4 +141,4 @@ ChemFig Studio never connects to the internet. The single-file version carries a
 
 It contains no AI. It makes figures and does not collect or mark student work. If you ever use AI with student work, the AI should only write a report. A human teacher audits that report and decides every grade and mark.
 
-ChemFig Studio is by Andrew Irvine and is licensed under CC BY-NC-SA 4.0. You may share and adapt it for noncommercial use with credit, under the same license. MathJax is included under the Apache 2.0 license (see `NOTICE`).
+ChemFig Studio is by Andrew Irvine and is licensed under the PolyForm Noncommercial License 1.0.0. Teachers, schools, districts, nonprofits and students may use, share and adapt it for free, with credit. No selling or other commercial use. MathJax is included under the Apache 2.0 license (see `NOTICE`).

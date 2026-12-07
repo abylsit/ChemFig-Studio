@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {console, Math, JSON, Map, Set, Array, Object, String, Number, TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer};
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js'])
+for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js', 'figures/equil.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, {filename: f});
 const CF = ctx.CF; let fail = 0;
 const near = (name, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${(+got).toFixed(3)} (expected ${want} ± ${tol})`); };
@@ -47,5 +47,10 @@ near('ether vapor pressure at 20 °C (mmHg, real ~440)', V.vp(26.5, 34.6, 20) * 
 { const ft = CF.figs.beer.test.fit([0.1, 0.2, 0.3], [0.28, 0.56, 0.84], false); near('Beer fit slope', ft.m, 2.8, 1e-9); near('Beer fit R²', ft.r2, 1, 1e-12); }
 { const sp = CF.figs.spectrum.test.parseS('Blue 1, 630 1 40; 410 0.12 30')[0]; near('spectrum peak height at center', CF.figs.spectrum.test.absAt(sp, 630, 1), 1, 1e-3); }
 { const T = CF.figs.solubility.test; near('KNO3 solubility at 40 °C (table value)', T.interp(T.DATA.KNO3, 40), 63.9, 1e-9); near('KNO3 at 45 °C between neighbors', T.interp(T.DATA.KNO3, 45), 74, 2); }
+{ const fr = CF.figs.species.test.fractions([4.74], 4.74); near('acetic acid at pH = pKa is half dissociated', fr[1], 0.5, 1e-9); }
+{ const fr = CF.figs.species.test.fractions([6.35, 10.33], 8.34); near('bicarbonate dominates at pH 8.34', fr[1], 0.98, 0.01); }
+{ const sim = CF.figs.lechatelier.test.simulate({reac: 'N2 + 3H2', prod: '2NH3', K: 0.5, init: '1.0, 3.0, 0', tmax: 300, speed: 0.02, events: ''});
+  const c = sim.out[sim.out.length - 1].c; near('simulation reaches Q = K', c[2] ** 2 / (c[0] * c[1] ** 3), 0.5, 0.01);
+  near('nitrogen mass balance', c[0] + c[2] / 2, 1.0, 1e-6); }
 console.log(fail ? `${fail} check(s) failed` : 'All science checks passed');
 process.exit(fail ? 1 : 0);

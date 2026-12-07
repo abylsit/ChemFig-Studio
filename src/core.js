@@ -44,7 +44,7 @@ CF.richSegs = (s, auto) => {
     if (auto && /[0-9]/.test(c) && i > 0) {
       // subscript digits that follow an element symbol or a closing bracket inside a formula-like word
       const before = s.slice(0, i); const word = before.split(/[\s,;:=+→⇌·•]/).pop();
-      if (/^[(\[]*[A-Z]/.test(word) && /([A-Z][a-z]?|[)\]])$/.test(word) && !/×10$/.test(word)) {
+      if (/^[(\[]*\d*[A-Z]/.test(word) && /([A-Z][a-z]?|[)\]])$/.test(word) && !/×10$/.test(word)) {
         let j = i; while (j < s.length && /[0-9]/.test(s[j])) j++;
         flush(); push(s.slice(i, j), 'sub'); i = j; continue;
       }

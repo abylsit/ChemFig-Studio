@@ -8,7 +8,7 @@ import os, re
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 JS = ['src/core.js', 'src/controls.js', 'src/figures/equation.js', 'src/figures/table.js',
-      'src/figures/titration.js', 'src/figures/heating.js', 'src/figures/pes.js', 'src/figures/kinetics.js', 'src/figures/energy.js', 'src/figures/mb.js', 'src/figures/phase.js', 'src/ui.js']
+      'src/figures/titration.js', 'src/figures/heating.js', 'src/figures/pes.js', 'src/figures/kinetics.js', 'src/figures/energy.js', 'src/figures/mb.js', 'src/figures/phase.js', 'src/figures/beer.js', 'src/figures/solubility.js', 'src/ui.js']
 LOCK = ('<!-- Privacy lock: this page cannot load or send anything over the internet. -->\n'
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; '
         'style-src \'unsafe-inline\'; img-src data: blob:{extra}">')

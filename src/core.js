@@ -150,7 +150,7 @@ CF.frame = (S, W, H, o) => {
   for (const t of xt) { const x = X(t.v); if (x < L - 0.5 || x > L + pw + 0.5) continue; ticks += `<line x1="${f(x)}" y1="${f(T + ph)}" x2="${f(x)}" y2="${f(T + ph + (t.minor ? tk * 0.55 : tk))}" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>`; if (!o.noXl && t.l) ticks += text(x, T + ph + tk + tfs * 1.05, t.l, {fs: tfs, a: 'middle'}); }
   for (const t of yt) { const y = Y(t.v); ticks += `<line x1="${f(L - tk)}" y1="${f(y)}" x2="${f(L)}" y2="${f(y)}" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>`; if (!o.noYl && t.l != null) ticks += text(L - tk * 1.6, y + tfs * 0.35, t.l, {fs: tfs, a: 'end'}); }
   let lab = text(L + pw / 2, H - fs * 0.8, o.xl, {fs, a: 'middle', id: (o.idp || '') + 'xlabel', rich: true}) + text(fs * 1.25, T + ph / 2, o.yl, {fs, a: 'middle', rot: -90, id: (o.idp || '') + 'ylabel', rich: true});
-  if (o.title) lab += text(L + pw / 2, (o.t0 || 0) + fs * 1.7, o.title, {fs: fs * 1.12, a: 'middle', b: true, id: (o.idp || '') + 'title'});
+  if (o.title) lab += text(L + pw / 2, (o.t0 || 0) + fs * 1.7, o.title, {fs: fs * 1.12, a: 'middle', b: true, rich: 'auto', id: (o.idp || '') + 'title'});
   return {X, Y, L, T, R, B, pw, ph, under: g, over: axes + ticks + lab};
 };
 CF.place = (fr, x, y, lines, fs, pref) => {

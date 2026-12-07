@@ -41,7 +41,7 @@ function render(p, S, W, H, cm) {
   ser.forEach((s, i) => { const st = CF.series(S, i, S.curve);
     b += `<path d="${xs.map((x, j) => (j ? 'L' : 'M') + f(X(x)) + ',' + f(Y(g(x, s)))).join('')}" fill="none" stroke="${st.c}" stroke-width="${f(lw)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`;
     leg.push({name: s.name, c: st.c, dash: st.dash, lw: S.lw});
-    if (!energy && p.marks) { [[vmp, 'v_mp'], [vavg, 'v_avg'], [vrms, 'v_rms']].forEach(([fn, nm], k) => { if (!p['m' + k]) return; const v = fn(s.M, s.T);
+    if (!energy && p.marks) { [[vmp, 'v_{mp}'], [vavg, 'v_{avg}'], [vrms, 'v_{rms}']].forEach(([fn, nm], k) => { if (!p['m' + k]) return; const v = fn(s.M, s.T);
       ann += `<line x1="${f(X(v))}" y1="${f(Y(0))}" x2="${f(X(v))}" y2="${f(Y(g(v, s)))}" stroke="${st.c}" stroke-width="${f(S.lw * 0.7)}" stroke-dasharray="3 2"/>`;
       if (i === 0 || p.marksAll) ann += text(X(v), Y(0) - S.fs * (0.5 + 1.1 * k), nm, {fs: S.fs * 0.78, a: 'middle', c: st.c, rich: true, halo: true, id: `mk${i}_${k}`}); }); }
     if (p.labels === 'curve') { let best = 0, bx = 0; xs.forEach(x => { const y = g(x, s); if (y > best) { best = y; bx = x; } });

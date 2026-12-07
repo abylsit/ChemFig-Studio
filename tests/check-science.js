@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {console, Math, JSON, Map, Set, Array, Object, String, Number, TextEncoder, Uint8Array, Uint32Array, DataView, ArrayBuffer};
 ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js'])
+for (const f of ['core.js', 'controls.js', 'figures/equation.js', 'figures/table.js', 'figures/titration.js', 'figures/heating.js', 'figures/pes.js', 'figures/kinetics.js', 'figures/energy.js', 'figures/mb.js', 'figures/phase.js', 'figures/beer.js', 'figures/solubility.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx, {filename: f});
 const CF = ctx.CF; let fail = 0;
 const near = (name, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) fail++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${(+got).toFixed(3)} (expected ${want} ± ${tol})`); };
@@ -44,5 +44,8 @@ near('water vapor pressure at its boiling point (atm)', V.vp(40.7, 100, 100), 1,
 near('water vapor pressure at 25 °C, measured-data curve (mmHg)', V.vpL({name: 'Water'}, 25, true) * 760, 23.8, 0.3);
 near('ethanol vapor pressure at 78.4 °C (mmHg)', V.vpL({name: 'Ethanol'}, 78.4, true) * 760, 760, 10);
 near('ether vapor pressure at 20 °C (mmHg, real ~440)', V.vp(26.5, 34.6, 20) * 760, 440, 25);
+{ const ft = CF.figs.beer.test.fit([0.1, 0.2, 0.3], [0.28, 0.56, 0.84], false); near('Beer fit slope', ft.m, 2.8, 1e-9); near('Beer fit R²', ft.r2, 1, 1e-12); }
+{ const sp = CF.figs.spectrum.test.parseS('Blue 1, 630 1 40; 410 0.12 30')[0]; near('spectrum peak height at center', CF.figs.spectrum.test.absAt(sp, 630, 1), 1, 1e-3); }
+{ const T = CF.figs.solubility.test; near('KNO3 solubility at 40 °C (table value)', T.interp(T.DATA.KNO3, 40), 63.9, 1e-9); near('KNO3 at 45 °C between neighbors', T.interp(T.DATA.KNO3, 45), 74, 2); }
 console.log(fail ? `${fail} check(s) failed` : 'All science checks passed');
 process.exit(fail ? 1 : 0);

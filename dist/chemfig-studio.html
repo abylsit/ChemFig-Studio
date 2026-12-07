@@ -278,7 +278,7 @@ CF.frame = (S, W, H, o) => {
   for (const t of xt) { const x = X(t.v); if (x < L - 0.5 || x > L + pw + 0.5) continue; ticks += `<line x1="${f(x)}" y1="${f(T + ph)}" x2="${f(x)}" y2="${f(T + ph + (t.minor ? tk * 0.55 : tk))}" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>`; if (!o.noXl && t.l) ticks += text(x, T + ph + tk + tfs * 1.05, t.l, {fs: tfs, a: 'middle'}); }
   for (const t of yt) { const y = Y(t.v); ticks += `<line x1="${f(L - tk)}" y1="${f(y)}" x2="${f(L)}" y2="${f(y)}" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>`; if (!o.noYl && t.l != null) ticks += text(L - tk * 1.6, y + tfs * 0.35, t.l, {fs: tfs, a: 'end'}); }
   let lab = text(L + pw / 2, H - fs * 0.8, o.xl, {fs, a: 'middle', id: (o.idp || '') + 'xlabel', rich: true}) + text(fs * 1.25, T + ph / 2, o.yl, {fs, a: 'middle', rot: -90, id: (o.idp || '') + 'ylabel', rich: true});
-  if (o.title) lab += text(L + pw / 2, (o.t0 || 0) + fs * 1.7, o.title, {fs: fs * 1.12, a: 'middle', b: true, id: (o.idp || '') + 'title'});
+  if (o.title) lab += text(L + pw / 2, (o.t0 || 0) + fs * 1.7, o.title, {fs: fs * 1.12, a: 'middle', b: true, rich: 'auto', id: (o.idp || '') + 'title'});
   return {X, Y, L, T, R, B, pw, ph, under: g, over: axes + ticks + lab};
 };
 CF.place = (fr, x, y, lines, fs, pref) => {
@@ -1104,7 +1104,7 @@ function render(p, S, W, H, cm) {
   ser.forEach((s, i) => { const st = CF.series(S, i, S.curve);
     b += `<path d="${xs.map((x, j) => (j ? 'L' : 'M') + f(X(x)) + ',' + f(Y(g(x, s)))).join('')}" fill="none" stroke="${st.c}" stroke-width="${f(lw)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`;
     leg.push({name: s.name, c: st.c, dash: st.dash, lw: S.lw});
-    if (!energy && p.marks) { [[vmp, 'v_mp'], [vavg, 'v_avg'], [vrms, 'v_rms']].forEach(([fn, nm], k) => { if (!p['m' + k]) return; const v = fn(s.M, s.T);
+    if (!energy && p.marks) { [[vmp, 'v_{mp}'], [vavg, 'v_{avg}'], [vrms, 'v_{rms}']].forEach(([fn, nm], k) => { if (!p['m' + k]) return; const v = fn(s.M, s.T);
       ann += `<line x1="${f(X(v))}" y1="${f(Y(0))}" x2="${f(X(v))}" y2="${f(Y(g(v, s)))}" stroke="${st.c}" stroke-width="${f(S.lw * 0.7)}" stroke-dasharray="3 2"/>`;
       if (i === 0 || p.marksAll) ann += text(X(v), Y(0) - S.fs * (0.5 + 1.1 * k), nm, {fs: S.fs * 0.78, a: 'middle', c: st.c, rich: true, halo: true, id: `mk${i}_${k}`}); }); }
     if (p.labels === 'curve') { let best = 0, bx = 0; xs.forEach(x => { const y = g(x, s); if (y > best) { best = y; bx = x; } });
@@ -1301,6 +1301,201 @@ CF.register({
     p.liquids = L.map(l => `${l.name}, ${l.dH}, ${l.bp}`).join('\n'); return p; }),
   fileName: p => p.plot === 'cc' ? 'clausius-clapeyron' : 'vapor-pressure',
   test: {vp, vpL}
+});
+})();
+
+/* Spectrophotometry: Beer's law calibration lines and absorbance spectra. */
+(function () {
+'use strict';
+const {f, text, ctl, fs: FS, niceCeil, sci} = CF;
+const U = {M: 1, mM: 1e-3, 'µM': 1e-6};
+function fit(xs, ys, origin) {
+  const n = xs.length; if (origin) { const m = xs.reduce((s, x, i) => s + x * ys[i], 0) / xs.reduce((s, x) => s + x * x, 0); return {m, b: 0, r2: r2(xs, ys, m, 0)}; }
+  const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+  const m = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+  return {m, b: my - m * mx, r2: r2(xs, ys, m, my - m * mx)};
+}
+function r2(xs, ys, m, b) { const my = ys.reduce((a, c) => a + c, 0) / ys.length; const ss = ys.reduce((s, y) => s + (y - my) ** 2, 0), sr = ys.reduce((s, y, i) => s + (y - (m * xs[i] + b)) ** 2, 0); return ss ? 1 - sr / ss : 1; }
+function data(p) {
+  const cs = String(p.stds).split(/[,;\s]+/).map(Number).filter(x => isFinite(x) && x >= 0);
+  const r = CF.rng(p.seed || 5);
+  const As = cs.map(c => Math.max(0, p.eps * p.b * c * U[p.unit] + (r() * 2 - 1) * p.noise));
+  return {cs, As};
+}
+function beerRender(p, S, W, H, cm) {
+  const {cs, As} = data(p); const fs = S.fs; const ft = fit(cs, As, p.origin);
+  const cU = p.unknownA > 0 ? (p.unknownA - ft.b) / ft.m : null;
+  const xmax = p.xmax > 0 ? p.xmax : niceCeil(Math.max(...cs, cU || 0) * 1.08);
+  const ymax = p.ymax > 0 ? p.ymax : niceCeil(Math.max(...As, p.unknownA) * 1.12);
+  const title = CF.titleOf(cm, `Calibration curve${p.species ? ' for ' + p.species : ''}`);
+  const fr = CF.frame(S, W, H, {x0: 0, x1: xmax, y0: 0, y1: ymax, title, xl: cm.xl || `Concentration (${p.unit})`, yl: cm.yl || `Absorbance${p.lambda ? ` at ${p.lambda} nm` : ''}`});
+  const {X, Y} = fr; let b = fr.under, ann = '';
+  if (p.line) { const xa = ft.b < 0 ? -ft.b / ft.m : 0, xe = Math.min(xmax, (ymax - ft.b) / ft.m);
+    b += `<line x1="${f(X(xa))}" y1="${f(Y(ft.m * xa + ft.b))}" x2="${f(X(xe))}" y2="${f(Y(ft.m * xe + ft.b))}" stroke="${S.curve}" stroke-width="${f(S.lw * 1.3)}"/>`; }
+  cs.forEach((c, i) => { b += `<circle cx="${f(X(c))}" cy="${f(Y(As[i]))}" r="${f(fs * 0.3)}" fill="${S.mode === 'color' ? S.curve : '#000'}"/>`; });
+  if (cU !== null && p.showUnk) { const sq = fs * 0.32;
+    ann += `<path d="M${f(fr.L)},${f(Y(p.unknownA))} H${f(X(cU))} V${f(Y(0))}" fill="none" stroke="${S.acc}" stroke-width="${f(S.lw * 0.8)}" stroke-dasharray="4 3"/>`;
+    ann += `<rect x="${f(X(cU) - sq)}" y="${f(Y(p.unknownA) - sq)}" width="${f(sq * 2)}" height="${f(sq * 2)}" fill="#fff" stroke="${S.acc}" stroke-width="${f(S.lw)}"/>`;
+    ann += text(X(cU) + fs * 0.6, Y(p.unknownA) + fs * 1.1, 'unknown', {fs: fs * 0.82, c: S.acc, halo: true, id: 'unk'}); }
+  if (p.eq) { const fmt = v => Math.abs(v) < 1e-5 ? '0' : Math.abs(v) < 1e4 ? (+v.toPrecision(4)).toString() : sci(v, 3);
+    const eq = `y = ${fmt(ft.m)}x ${ft.b < 0 ? '−' : '+'} ${fmt(Math.abs(ft.b))}`.replace(/ \+ 0$/, '');
+    ann += text(fr.L + fs * 0.6, fr.T + fs * 1.1, p.r2 ? [eq, `R² = ${ft.r2.toFixed(4)}`] : eq, {fs: fs * 0.88, halo: true, id: 'eq'}); }
+  const eps = ft.m / p.b / U[p.unit];
+  const facts = [`Best-fit line: A = ${(+ft.m.toPrecision(4))}·c ${ft.b < 0 ? '−' : '+'} ${Math.abs(+ft.b.toPrecision(3))} (R² = ${ft.r2.toFixed(4)})`, `Slope = εb, so ε = ${sci(eps, 3)} M⁻¹ cm⁻¹ for b = ${p.b} cm (set: ${sci(p.eps, 3)})`];
+  if (cU !== null) facts.push(`Unknown: A = ${p.unknownA} gives c = ${(+cU.toPrecision(3))} ${p.unit}`);
+  facts.push(...cs.map((c, i) => `Standard ${c} ${p.unit}: A = ${As[i].toFixed(3)}`));
+  return {body: b + ann + fr.over, facts, key: cU !== null ? `unknown c = ${(+cU.toPrecision(3))} ${p.unit}` : `slope = ${(+ft.m.toPrecision(4))}`};
+}
+CF.register({
+  render: beerRender, id: 'beer', label: "Beer's law", group: 'Graphs',
+  defaults: {species: 'CuSO4', lambda: 635, eps: 2.8, b: 1.0, unit: 'M', stds: '0.05, 0.10, 0.15, 0.20, 0.25', noise: 0.006, seed: 5, origin: false, line: true, eq: true, r2: true, unknownA: 0.42, showUnk: true, xmax: 0, ymax: 0},
+  note: 'Absorbance of each standard is A = εbc plus optional random scatter. The best-fit line, its equation and R² come from the points, and the unknown is read off the line.',
+  controls: p => FS('Solution', ctl('fig', 'species', 'Absorbing species', 'text', p) + ctl('fig', 'lambda', 'Wavelength (nm, blank to hide)', 'num', p, {min: 0}) + ctl('fig', 'eps', 'Molar absorptivity ε (M⁻¹ cm⁻¹)', 'num', p, {step: 'any', min: 0}) + ctl('fig', 'b', 'Path length b (cm)', 'num', p, {step: 'any', min: 0}))
+    + FS('Standards', ctl('fig', 'stds', 'Concentrations of the standards', 'text', p, {wide: true}) + ctl('fig', 'unit', 'Concentration unit', 'sel', p, {opts: [['M', 'M'], ['mM', 'mM'], ['µM', 'µM']]}) + ctl('fig', 'noise', 'Scatter in absorbance (±)', 'num', p, {step: 0.001, min: 0}) + ctl('fig', 'seed', 'Scatter pattern (any number)', 'num', p, {step: 1}))
+    + FS('Line and unknown', ctl('fig', 'line', 'Best-fit line', 'chk', p) + ctl('fig', 'origin', 'Force the line through zero', 'chk', p) + ctl('fig', 'eq', 'Show the equation', 'chk', p) + ctl('fig', 'r2', 'Show R²', 'chk', p) + ctl('fig', 'unknownA', 'Absorbance of the unknown (0 = none)', 'num', p, {step: 0.01, min: 0}) + ctl('fig', 'showUnk', 'Mark the unknown on the graph', 'chk', p))
+    + FS('Axes', ctl('fig', 'xmax', 'Concentration axis max (0 = auto)', 'num', p, {step: 'any', min: 0}) + ctl('fig', 'ymax', 'Absorbance axis max (0 = auto)', 'num', p, {step: 'any', min: 0})),
+  varyDefaults: {vEps: true, vUnk: true, vSeed: true},
+  varyControls: o => ctl('vt', 'vEps', 'Vary ε', 'chk', o) + ctl('vt', 'vUnk', 'Vary the unknown', 'chk', o) + ctl('vt', 'vSeed', 'New scatter for each form', 'chk', o),
+  vary: (base, o, r, n) => Array.from({length: n}, () => { const p = {...base};
+    if (o.vEps) p.eps = +(base.eps * (0.7 + r() * 0.6)).toPrecision(2);
+    const {cs} = data(base); const top = Math.max(...cs) * p.eps * p.b * U[p.unit];
+    if (o.vUnk) p.unknownA = +(top * (0.25 + r() * 0.6)).toFixed(3);
+    if (o.vSeed) p.seed = Math.floor(r() * 1e6); return p; }),
+  fileName: () => 'beers-law-calibration',
+  test: {fit}
+});
+
+/* ---------- absorbance spectra ---------- */
+const SPEC = {
+  dyes: 'Yellow 5, 427 1 45\nRed 40, 504 1 50\nBlue 1, 630 1 40; 410 0.12 30',
+  kmno4: 'KMnO4, 526 0.95 20; 546 0.85 16; 507 0.7 16; 566 0.35 14',
+  cuso4: 'CuSO4, 810 1 140',
+  blue: 'Blue 1, 630 1 40; 410 0.12 30'
+};
+function parseS(s) { return String(s).split(/\n/).map(l => l.trim()).filter(Boolean).map(l => { const i = l.indexOf(','); const name = i < 0 ? l : l.slice(0, i).trim();
+  const peaks = (i < 0 ? '' : l.slice(i + 1)).split(';').map(q => q.trim().split(/\s+/).map(Number)).filter(q => q.length >= 1 && isFinite(q[0])).map(q => ({c: q[0], h: isFinite(q[1]) ? q[1] : 1, w: isFinite(q[2]) ? q[2] : 40}));
+  return {name, peaks}; }).slice(0, 6); }
+const absAt = (sp, x, k) => k * sp.peaks.reduce((s, q) => s + q.h * Math.exp(-0.5 * ((x - q.c) / (q.w / 2.355)) ** 2), 0);
+function lamColor(l) { // approximate visible color for a wavelength
+  let r = 0, g = 0, b = 0;
+  if (l < 440) { r = -(l - 440) / 60; b = 1; } else if (l < 490) { g = (l - 440) / 50; b = 1; } else if (l < 510) { g = 1; b = -(l - 510) / 20; } else if (l < 580) { r = (l - 510) / 70; g = 1; } else if (l < 645) { r = 1; g = -(l - 645) / 65; } else r = 1;
+  const fde = l < 420 ? 0.3 + 0.7 * (l - 380) / 40 : l > 700 ? 0.3 + 0.7 * (780 - l) / 80 : 1;
+  const c = v => Math.round(255 * Math.max(0, Math.min(1, v * fde)) ** 0.8).toString(16).padStart(2, '0'); return '#' + c(r) + c(g) + c(b);
+}
+function specRender(p, S, W, H, cm) {
+  const sp = parseS(p.spectra); const fs = S.fs; const x0 = +p.x0, x1 = +p.x1;
+  const N = 300, xs = Array.from({length: N + 1}, (_, i) => x0 + (x1 - x0) * i / N);
+  const peakOf = s => { let best = -1, bx = x0; xs.forEach(x => { const a = absAt(s, x, 1); if (a > best) { best = a; bx = x; } }); return [bx, best]; };
+  const k = sp.map(s => p.norm ? 1 / (peakOf(s)[1] || 1) : 1);
+  const ymax = p.ymax > 0 ? +p.ymax : niceCeil(Math.max(...sp.map((s, i) => peakOf(s)[1] * k[i])) * 1.12);
+  const title = CF.titleOf(cm, sp.length === 1 ? `Absorbance spectrum of ${sp[0].name}` : 'Absorbance spectra');
+  const bar = p.bar && S.mode === 'color';
+  const fr = CF.frame(S, W, H, {x0, x1, y0: 0, y1: ymax, title, xl: cm.xl || 'Wavelength (nm)', yl: cm.yl || 'Absorbance', noYl: !p.yVals, yt: p.yVals ? undefined : [], yw: p.yVals ? 4.6 : 2.6});
+  const {X, Y} = fr; let b = fr.under, ann = '', leg = [];
+  if (bar) { const g = 'specgrad'; const stops = Array.from({length: 21}, (_, i) => { const l = x0 + (x1 - x0) * i / 20; return `<stop offset="${i * 5}%" stop-color="${l < 380 || l > 780 ? '#fff' : lamColor(l)}"/>`; }).join('');
+    b += `<defs><linearGradient id="${g}">${stops}</linearGradient></defs><rect x="${f(fr.L)}" y="${f(fr.T + fr.ph - fs * 0.7)}" width="${f(fr.pw)}" height="${f(fs * 0.7)}" fill="url(#${g})" opacity="0.85"/>`; }
+  sp.forEach((s, i) => { const st = CF.series(S, i, S.curve);
+    b += `<path d="${xs.map((x, j) => (j ? 'L' : 'M') + f(X(x)) + ',' + f(Y(absAt(s, x, k[i])))).join('')}" fill="none" stroke="${st.c}" stroke-width="${f(S.lw * 1.6)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`;
+    leg.push({name: s.name, c: st.c, dash: st.dash});
+    const [lx, ly] = peakOf(s);
+    if (p.lmax) { ann += `<line x1="${f(X(lx))}" y1="${f(Y(ly * k[i]))}" x2="${f(X(lx))}" y2="${f(Y(0))}" stroke="${st.c}" stroke-width="${f(S.lw * 0.7)}" stroke-dasharray="3 2"/>`;
+      ann += text(X(lx), Y(ly * k[i]) - fs * 0.5, `λ_{max} = ${Math.round(lx)} nm`, {fs: fs * 0.8, a: 'middle', c: st.c, rich: true, halo: true, id: 'lm' + i}); }
+    else if (p.labels === 'curve') ann += text(X(lx), Y(ly * k[i]) - fs * 0.5, s.name, {fs: fs * 0.85, a: 'middle', c: st.c, rich: 'auto', halo: true, id: 'cl' + i});
+  });
+  if (p.labels === 'legend' && sp.length > 1) ann += CF.legend(S, fr, leg, 'right', 'legend');
+  const comp = l => { const pairs = [[400, 435, 'violet', 'yellow-green'], [435, 480, 'blue', 'yellow'], [480, 500, 'blue-green', 'orange'], [500, 560, 'green', 'red-violet'], [560, 580, 'yellow-green', 'violet'], [580, 595, 'yellow', 'blue'], [595, 650, 'orange', 'blue-green'], [650, 780, 'red', 'blue-green']];
+    const q = pairs.find(r => l >= r[0] && l < r[1]); return q ? `absorbs ${q[2]} light, so it looks ${q[3]}` : 'absorbs outside the visible range'; };
+  const facts = sp.map(s => { const [lx] = peakOf(s); return `${s.name}: λmax = ${Math.round(lx)} nm; ${comp(lx)}`; });
+  facts.push('For Beer\'s law work, measure at λmax, where absorbance is most sensitive to concentration');
+  return {body: b + ann + fr.over, facts, key: facts.slice(0, -1).join('; ')};
+}
+CF.register({
+  render: specRender, id: 'spectrum', label: 'Absorbance spectrum', group: 'Graphs',
+  defaults: {preset: 'blue', spectra: SPEC.blue, x0: 380, x1: 750, ymax: 0, norm: false, yVals: true, lmax: true, labels: 'curve', bar: true},
+  note: 'Each spectrum is a sum of smooth peaks. One substance per line: name, then peaks as "center height width" separated by semicolons, such as Blue 1, 630 1 40; 410 0.12 30.',
+  controls: p => FS('Spectra', ctl('fig', 'preset', 'Start from', 'sel', p, {opts: [['blue', 'Blue dye'], ['dyes', 'Three food dyes'], ['kmno4', 'Potassium permanganate'], ['cuso4', 'Copper(II) sulfate'], ['custom', 'My own']]}) + ctl('fig', 'spectra', 'Substances (name, then peaks: center height width; ...)', 'area', p, {rows: 4}) + ctl('fig', 'norm', 'Scale every peak to the same height', 'chk', p))
+    + FS('Axes', ctl('fig', 'x0', 'Shortest wavelength (nm)', 'num', p) + ctl('fig', 'x1', 'Longest wavelength (nm)', 'num', p) + ctl('fig', 'ymax', 'Absorbance axis max (0 = auto)', 'num', p, {step: 'any', min: 0}) + ctl('fig', 'yVals', 'Numbers on the absorbance axis', 'chk', p) + ctl('fig', 'bar', 'Visible color strip along the bottom (color mode)', 'chk', p))
+    + FS('Labels', ctl('fig', 'lmax', 'Mark λmax', 'chk', p) + ctl('fig', 'labels', 'Name the curves with', 'sel', p, {opts: [['curve', 'Labels on the curves'], ['legend', 'A legend'], ['none', 'Nothing']]})),
+  redrawOn: ['preset'],
+  onChange: (k, p) => { if (k === 'preset' && SPEC[p.preset]) p.spectra = SPEC[p.preset]; },
+  varyDefaults: {vShift: true},
+  varyControls: o => ctl('vt', 'vShift', 'Shift the peaks (made-up dyes)', 'chk', o),
+  vary: (base, o, r, n) => Array.from({length: n}, (_, i) => { const p = {...base}; if (o.vShift) { const sp = parseS(base.spectra); const d = Math.round((r() * 2 - 1) * 60);
+    p.spectra = sp.map((s, j) => `Dye ${'ABCDEF'[j]}, ` + s.peaks.map(q => `${q.c + d} ${q.h} ${q.w}`).join('; ')).join('\n'); p.preset = 'custom'; } return p; }),
+  fileName: () => 'absorbance-spectrum',
+  test: {parseS, absAt}
+});
+})();
+
+/* Solubility curves (g solute per 100 g water vs temperature). */
+(function () {
+'use strict';
+const {f, text, ctl, fs: FS} = CF;
+// approximate handbook values at 0, 10, ..., 100 °C (g per 100 g H2O)
+const DATA = {
+  KNO3: [13.3, 20.9, 31.6, 45.8, 63.9, 85.5, 110, 138, 169, 202, 246],
+  NaNO3: [73, 80, 88, 96, 104, 114, 124, 134, 148, 161, 180],
+  KCl: [27.6, 31.0, 34.0, 37.0, 40.0, 42.6, 45.5, 48.3, 51.1, 54.0, 56.7],
+  NaCl: [35.7, 35.8, 36.0, 36.3, 36.6, 37.0, 37.3, 37.8, 38.4, 39.0, 39.8],
+  KClO3: [3.3, 5.2, 7.3, 10.1, 13.9, 19.3, 23.8, 30.4, 37.6, 46.0, 56.3],
+  NH4Cl: [29.4, 33.3, 37.2, 41.4, 45.8, 50.4, 55.2, 60.2, 65.6, 71.3, 77.3],
+  KI: [128, 136, 144, 153, 162, 168, 176, 184, 192, 198, 206],
+  CaCl2: [59.5, 64.7, 74.5, 100, 128, 132, 137, 141, 147, 152, 159],
+  'Ce2(SO4)3': [20.8, 14.6, 10.1, 7.2, 5.0, 3.9, 3.0, 2.5, 2.1, 1.7, 1.4],
+  NH3: [88.5, 70, 56, 44, 34, 26.5, 20, 15, 11, 7.5, 5],
+  SO2: [22.8, 16.2, 11.3, 7.8, 5.4, 4.5, 3.2, 2.6, 2.1, 1.8, 1.5],
+  'K2Cr2O7': [4.7, 7.0, 12.3, 18.1, 26.3, 34, 45.6, 52, 73, 81, 102]
+};
+// monotone cubic (Fritsch–Carlson) through 11 points at 10 °C spacing
+function interp(ys, T) {
+  const h = 10, n = ys.length; T = Math.max(0, Math.min(100, T)); const i = Math.min(n - 2, Math.floor(T / h)), t = (T - i * h) / h;
+  const d = k => (ys[Math.min(n - 1, k + 1)] - ys[Math.max(0, k)]) / h;
+  const m = k => { if (k <= 0) return d(0); if (k >= n - 1) return d(n - 2); const a = d(k - 1), b = d(k); return a * b <= 0 ? 0 : 2 / (1 / a + 1 / b); };
+  const y0 = ys[i], y1 = ys[i + 1], m0 = m(i) * h, m1 = m(i + 1) * h, t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * m1;
+}
+function render(p, S, W, H, cm) {
+  const names = String(p.subs).split(/[,\n]+/).map(s => s.trim()).filter(s => DATA[s]).slice(0, 8);
+  const fs = S.fs, ymax = +p.ymax || 150;
+  const title = CF.titleOf(cm, 'Solubility curves');
+  const fr = CF.frame(S, W, H, {x0: 0, x1: 100, y0: 0, y1: ymax, title, xl: cm.xl || 'Temperature (°C)', yl: cm.yl || 'Solubility (g solute / 100 g H_2O)', xt: Array.from({length: 11}, (_, i) => ({v: i * 10, l: String(i * 10)})),
+    yt: Array.from({length: Math.floor(ymax / 10) + 1}, (_, i) => ({v: i * 10, l: i % (ymax > 160 ? 4 : 2) === 0 ? String(i * 10) : null}))});
+  const {X, Y} = fr; let b = fr.under, ann = '';
+  if (p.fine && !S.grid) { for (let t = 0; t <= 100; t += 5) b += `<line x1="${f(X(t))}" y1="${f(fr.T)}" x2="${f(X(t))}" y2="${f(fr.T + fr.ph)}" stroke="${S.grid_c}" stroke-width="${f(t % 10 ? S.lw * 0.3 : S.lw * 0.5)}"/>`;
+    for (let g = 0; g <= ymax; g += 5) b += `<line x1="${f(fr.L)}" y1="${f(Y(g))}" x2="${f(fr.L + fr.pw)}" y2="${f(Y(g))}" stroke="${S.grid_c}" stroke-width="${f(g % 10 ? S.lw * 0.3 : S.lw * 0.5)}"/>`; }
+  b += `<clipPath id="solc"><rect x="${f(fr.L)}" y="${f(fr.T)}" width="${f(fr.pw)}" height="${f(fr.ph)}"/></clipPath>`;
+  const used = [];
+  names.forEach((nm, i) => { const ys = DATA[nm]; const st = p.mono ? {c: S.mode === 'color' ? S.curve : '#000', dash: ''} : CF.series(S, i, S.curve);
+    const pts = Array.from({length: 101}, (_, t) => [t, interp(ys, t)]);
+    b += `<path clip-path="url(#solc)" d="${pts.map((q, j) => (j ? 'L' : 'M') + f(X(q[0])) + ',' + f(Y(q[1]))).join('')}" fill="none" stroke="${st.c}" stroke-width="${f(S.lw * 1.5)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`;
+    // label: where the curve leaves the top, else near the right edge; avoid earlier labels
+    let tl = 97, top = false; for (let t = 0; t <= 100; t++) if (interp(ys, t) > ymax * 0.97) { tl = Math.max(2, t); top = true; break; }
+    let yl = top ? ymax * 0.97 : interp(ys, tl), anchor = 'end', dx = -fs * 0.3;
+    const lw = CF.richW(CF.richSegs(nm, true), fs * 0.85);
+    const hit = (x, y, a) => used.some(u => Math.abs(Y(y) - Y(u[1])) < fs * 1.12 && (a === 'end' ? X(x) - lw : X(x)) < u[3] + fs * 0.3 && (a === 'end' ? X(x) : X(x) + lw) > u[2] - fs * 0.3);
+    if (top && hit(tl, yl, anchor)) { anchor = 'start'; dx = fs * 0.4; }
+    { const st0 = yl, d = ymax * fs * 0.7 / fr.ph; for (let k = 1; k < 16 && hit(tl, yl, anchor); k++) yl = st0 + d * Math.ceil(k / 2) * (top ? -1 : k % 2 ? -1 : 1); }
+    const xL = anchor === 'end' ? X(tl) + dx - lw : X(tl) + dx; used.push([tl, yl, xL, xL + lw]);
+    ann += text(X(tl) + dx, Y(yl) - fs * (top ? -0.4 : 0.6), nm, {fs: fs * 0.85, a: anchor, rich: 'auto', c: p.mono ? '#000' : st.c, halo: true, id: 'l' + i}); });
+  if (p.point) { const x = X(+p.pT), y = Y(+p.pG); ann += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(fs * 0.35)}" fill="${S.acc}"/>` + text(x + fs * 0.5, y - fs * 0.4, p.pLabel || 'P', {fs: fs * 0.9, b: true, c: S.acc, halo: true, id: 'pt'}); }
+  const facts = names.map(nm => `${nm}: ${f(interp(DATA[nm], 20), 1)} g at 20 °C, ${f(interp(DATA[nm], 50), 1)} g at 50 °C, ${f(interp(DATA[nm], 80), 1)} g at 80 °C`);
+  if (p.point) names.forEach(nm => { const s = interp(DATA[nm], +p.pT); const st = Math.abs(p.pG - s) < s * 0.02 ? 'saturated' : p.pG > s ? 'supersaturated' : 'unsaturated'; facts.push(`Point ${p.pLabel || 'P'} (${p.pG} g at ${p.pT} °C) for ${nm}: ${st} (solubility ${f(s, 1)} g)`); });
+  facts.push('Values are approximate handbook data. Gas solubility decreases as temperature rises.');
+  return {body: b + ann + fr.over, facts, key: p.point ? facts.filter(x => x.startsWith('Point')).join('; ') : names.join(', ')};
+}
+CF.register({
+  render, id: 'solubility', label: 'Solubility curves', group: 'Graphs',
+  defaults: {subs: 'KNO3, NaNO3, KCl, NaCl, KClO3, NH4Cl, NH3, Ce2(SO4)3', ymax: 150, fine: true, mono: false, point: false, pT: 50, pG: 60, pLabel: 'P'},
+  note: 'Approximate handbook solubility data, drawn as smooth curves. Built in: ' + Object.keys(DATA).join(', ') + '.',
+  controls: p => FS('Solutes', ctl('fig', 'subs', 'Solutes, separated by commas', 'text', p, {wide: true}) + `<p class="hint">Built in: ${Object.keys(DATA).join(', ')}</p>` + ctl('fig', 'ymax', 'Solubility axis max (g)', 'num', p, {step: 10, min: 20}))
+    + FS('Look', ctl('fig', 'fine', 'Fine grid like a printed chart', 'chk', p) + ctl('fig', 'mono', 'All curves the same color', 'chk', p))
+    + FS('Point to classify', ctl('fig', 'point', 'Mark a point', 'chk', p) + (p.point ? ctl('fig', 'pT', 'Temperature (°C)', 'num', p) + ctl('fig', 'pG', 'Grams per 100 g water', 'num', p) + ctl('fig', 'pLabel', 'Point label', 'text', p) : '')),
+  redrawOn: ['point'],
+  varyDefaults: {vPoint: true},
+  varyControls: o => ctl('vt', 'vPoint', 'Move the marked point', 'chk', o),
+  vary: (base, o, r, n) => Array.from({length: n}, () => { const p = {...base}; if (o.vPoint) { p.point = true; p.pT = CF.pick(r, [20, 30, 40, 50, 60, 70, 80]); p.pG = CF.pick(r, [20, 30, 40, 50, 60, 70, 80, 90, 100]); } return p; }),
+  fileName: () => 'solubility-curves',
+  test: {interp, DATA}
 });
 })();
 

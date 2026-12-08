@@ -28,7 +28,8 @@ function bondRender(p, S, W, H, cm) {
       if (ks.length === 1) { const xa = fr.L + fr.pw * 0.94, ac = S.mode === 'color' ? S.acc : '#000';
         body += `<line x1="${f(xm)}" y1="${f(ym)}" x2="${f(xa + fs * 0.4)}" y2="${f(ym)}" stroke="${ac}" stroke-width="${f(S.lw * 0.6)}" stroke-dasharray="2 3"/>` + CF.arrow(xa, Y(0), xa, ym, {both: true, w: S.lw * 0.8, hl: fs * 0.55, c: ac});
         body += text(xa - fs * 0.5, (Y(0) + ym) / 2 + fs * 0.35, num ? [CF.t`Bond energy`, CF.t`${d.De} kJ/mol`] : CF.t('Bond energy'), {fs: fs * 0.9, a: 'end', id: 'be', halo: true});
-        body += text(xm + fs * 0.4, Y(y0) - fs * 0.6, num ? CF.t`Bond length ${d.re} pm` : CF.t('Bond length'), {fs: fs * 0.9, id: 'bl', halo: true}); } } });
+        const lengthY = Y(y0) - fs * (CF.lang === 'kk' ? 0.32 : 0.6);
+        body += text(xm + fs * 0.4, lengthY, num ? CF.t`Bond length ${d.re} pm` : CF.t('Bond length'), {fs: fs * 0.9, id: 'bl', halo: true}); } } });
   if (p.cartoons && D.length) { const d = D[0]; const ppp = fr.pw / rmax; const rad0 = d.re / 2 * ppp * 1.12; const sc = Math.min(1, fs * 1.1 / rad0); const rad = rad0 * sc; const col = S.mode === 'color' ? '#9ec5ea' : '#ddd';
     let lo = d.re * 0.2, hi = d.re; for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (V(m, d.De, d.re, d.a) > y1 * 0.45) lo = m; else hi = m; }
     [[hi, 'close'], [d.re, 'eq'], [Math.min(rmax * 0.85, d.re + 3.2 / d.a), 'far']].forEach(([r, id]) => { const v = Math.min(V(r, d.De, d.re, d.a), y1); const cx = X(r) + (id === 'close' ? rad * 1.6 : 0), cy = Math.max(fr.T + rad + 2, Y(v) - rad - fs * (id === 'eq' ? 0.9 : 0.7));

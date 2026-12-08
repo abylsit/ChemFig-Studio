@@ -41,6 +41,8 @@ function render(p, S, W, H, cm) {
     b += `<path clip-path="url(#solc)" d="${pts.map((q, j) => (j ? 'L' : 'M') + f(X(q[0])) + ',' + f(Y(q[1]))).join('')}" fill="none" stroke="${st.c}" stroke-width="${f(S.lw * 1.5)}"${st.dash ? ` stroke-dasharray="${st.dash}"` : ''}/>`;
     // label: where the curve leaves the top, else near the right edge; avoid earlier labels
     let tl = 97, top = false; for (let t = 0; t <= 100; t++) if (interp(ys, t) > ymax * 0.97) { tl = Math.max(2, t); top = true; break; }
+    // Keep near-zero labels away from the crowded lower-right corner in Kazakh.
+    if (CF.lang === 'kk' && !top && interp(ys, tl) < ymax * 0.02) tl = 77;
     let yl = top ? ymax * 0.97 : interp(ys, tl), anchor = 'end', dx = -fs * 0.3;
     const lw = CF.richW(CF.richSegs(nm, true), fs * 0.85);
     const hit = (x, y, a) => used.some(u => Math.abs(Y(y) - Y(u[1])) < fs * 1.12 && (a === 'end' ? X(x) - lw : X(x)) < u[3] + fs * 0.3 && (a === 'end' ? X(x) : X(x) + lw) > u[2] - fs * 0.3);

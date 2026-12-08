@@ -35,11 +35,12 @@ function render(p, S, W, H, cm) {
     title: CF.titleOf(cm, CF.t`${cool ? CF.t('Cooling') : CF.t('Heating')} curve for ${p.m} g of ${nm}`)});
   const {X, Y} = fr; const fs = S.fs, sfs = fs * 0.88;
   const localized = CF.t('melting point') !== 'melting point';
+  const kazakh = CF.lang === 'kk';
   const pts = []; M.segs.forEach((s, i) => { if (!i) pts.push([s.q0, s.t0]); pts.push([s.q1, s.t1]); });
   const map = ([q, t]) => [X(xs(cool ? M.Q - q : q)), Y(t)];
   const P = pts.map(map); if (cool) P.reverse();
   let ann = '';
-  if (p.lines) for (const [T, nmv, side, below] of [[p.Tm, CF.t('melting point'), cool ? 'l' : 'r', true], [p.Tb, CF.t('boiling point'), cool ? 'r' : 'l', false]]) {
+  if (p.lines) for (const [T, nmv, side, below] of [[p.Tm, CF.t('melting point'), cool ? 'l' : 'r', true], [p.Tb, CF.t('boiling point'), cool !== kazakh ? 'r' : 'l', false]]) {
     if (T <= y0 || T >= y1) continue; const y = Y(T);
     ann += `<line x1="${f(fr.L)}" y1="${f(y)}" x2="${f(fr.L + fr.pw)}" y2="${f(y)}" stroke="${S.acc}" stroke-width="${f(S.lw * 0.7)}" stroke-dasharray="4 3"/>`;
     const lab = p.tickVals ? `${nmv} = ${T} °C` : nmv;
@@ -53,7 +54,12 @@ function render(p, S, W, H, cm) {
       if (flat) { const wide = tw(s.ph, sfs) > len * 0.9; const lx = Math.min(s.a[0], s.b[0]), rx = Math.max(s.a[0], s.b[0]);
         const w = tw(s.ph, sfs);
         const wideX = cool ? (localized ? Math.min(lx + 2, W - w - fs * 0.6) : lx + 2) : (localized ? Math.max(rx - 2, fr.L + w) : rx - 2);
-        ann += wide ? text(wideX, my - sfs * 0.7, s.ph, {fs: sfs, a: cool ? 'start' : 'end', halo: true, id: 'ph' + i}) : text(mx, my - sfs * 0.7, s.ph, {fs: sfs, a: 'middle', halo: true, id: 'ph' + i}); }
+        // Give wide Kazakh phase names room beyond the short melting plateau and its rising segment.
+        const next = segsDraw[i + (cool ? -1 : 1)];
+        const gap = next ? Math.abs(next.b[0] - next.a[0]) * Math.min(1, sfs * 1.7 / Math.max(1, Math.abs(next.b[1] - next.a[1]))) : 0;
+        const sideX = cool ? lx - gap - sfs * 0.4 : rx + gap + sfs * 0.4;
+        const fits = cool ? sideX - w > fr.L : sideX + w < fr.L + fr.pw;
+        ann += wide ? text(kazakh && fits ? sideX : wideX, my - sfs * 0.7, s.ph, {fs: sfs, a: cool === (kazakh && fits) ? 'end' : 'start', halo: true, id: 'ph' + i}) : text(mx, my - sfs * 0.7, s.ph, {fs: sfs, a: 'middle', halo: true, id: 'ph' + i}); }
       else ann += cool ? text(mx - sfs * 0.7, my + sfs * 1.1, s.ph, {fs: sfs, a: 'end', halo: true, id: 'ph' + i}) : text(mx + sfs * 0.7, my + sfs * 1.1, s.ph, {fs: sfs, a: 'start', halo: true, id: 'ph' + i});
     }
     if (p.letters) { const L = 'ABCDEFG'[i]; const id = 'seg' + i;

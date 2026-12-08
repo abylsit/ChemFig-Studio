@@ -57,9 +57,23 @@ function dictionaryCoverage(languages, shellKeys) {
     collect(acorn.parse(fs.readFileSync(path.join(root, 'src', entry), 'utf8'), {ecmaVersion: 'latest'}));
   }
   const placeholders = s => (s.match(/\{\d+\}/g) || []).sort();
-  for (const [lang, dict] of Object.entries(languages)) {
+  // Match whole letter/number runs so a Latin look-alike cannot hide in Cyrillic prose.
+  // The Russian heating curve uses Cyrillic abbreviations for fusion and vaporization in ΔH notation.
+  const mixedNotation = ['ΔHпл', 'ΔHисп'];
+  const mixed = [];
+  for (const lang of ['ru', 'kk']) {
+    for (const [key, value] of Object.entries(languages[lang])) {
+      for (const word of value.match(/[\p{L}\p{M}\p{N}]+/gu) || []) {
+        if (lang === 'ru' && key.startsWith('Tm = {0} °C, Tb = {1} °C; ΔHfus =') && mixedNotation.includes(word)) continue;
+        if (/\p{Script=Latin}/u.test(word) && /\p{Script=Cyrillic}/u.test(word)) mixed.push({lang, key, word});
+      }
+    }
+  }
+  assert.deepEqual(mixed, [], 'Dictionary values contain mixed Latin and Cyrillic words');
+  assert.deepEqual(Object.keys(languages.kk).sort(), Object.keys(languages.ru).sort(), 'Kazakh and Russian dictionary keys differ');
+  for (const lang of ['ru', 'kk']) {
+    const dict = languages[lang];
     const entries = Object.keys(dict);
-    if (!entries.length) continue;
     const missing = [...keys].filter(k => !Object.hasOwn(dict, k));
     const unused = entries.filter(k => !keys.has(k));
     assert.deepEqual({missing, unused}, {missing: [], unused: []}, `${lang}: dictionary and source keys differ`);
@@ -150,7 +164,9 @@ async function textCoverage(page) {
     const page = await browser.newPage();
     await page.setViewport({width: 390, height: 844});
     await page.goto(original);
-    const baseline = await renders(page);
+    // The original drops the exponent sign in K (1.5 × 1037); this version writes 1.5 × 10³⁷.
+    const superscript = e => e.replace(/./g, c => c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+    const baseline = JSON.parse(JSON.stringify(await renders(page)), (k, v) => typeof v === 'string' ? v.replace(/(; K = [\d.]+ × 10)(-?\d+)/g, (m, a, e) => a + superscript(e)) : v);
     const widths = await page.evaluate(() => CF.order.map(id => { CF.pickType(id); return document.documentElement.scrollWidth; }));
     await page.goto(built + '?lang=en');
     assert.equal(await page.$eval('html', el => el.lang), 'en');
@@ -234,7 +250,7 @@ async function textCoverage(page) {
     assert.equal(await page.$eval('html', el => el.lang), 'ru', 'saved language applies without a query');
     await Promise.all([page.waitForNavigation(), page.click('[data-lang="kk"]')]);
     assert.equal(await page.$eval('html', el => el.lang), 'kk');
-    if (!Object.keys(languages.kk).length) assert.equal(await page.evaluate(() => CF.t('Heating')), 'Heating');
+    assert.equal(await page.evaluate(() => CF.t('Heating')), 'Қыздыру');
     assert.equal(await page.$eval('#fig-m', el => el.value), '73');
     console.log('Language switch, Kazakh locale, and English .chemfig import passed');
     await page.goto(built + '?lang=en');

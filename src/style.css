@@ -84,3 +84,4 @@ footer a{color:inherit}
 .chip{border:1px solid #cfd6d3;background:#fff;color:var(--ink);font:inherit;font-weight:500;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:40px}
 .chip:hover{border-color:var(--pink)}
 .chip[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+@media(min-width:901px){.tabs{flex-wrap:wrap}}

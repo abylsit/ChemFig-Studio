@@ -1,3 +1,7 @@
+> Бұл — ChemFig Studio қолданбасының қазақ және орыс тілдеріндегі нұсқасы. Это версия ChemFig Studio на русском и казахском языках: **https://abylsit.github.io/ChemFig-Studio/**
+>
+> Modified version of [ChemFig Studio](https://github.com/redoxkiln/ChemFig-Studio) by Andrew Irvine, with Russian and Kazakh added, under the same noncommercial licenses. Changes: language switch, translations, layout adjustments, and the exponent of K in the electrochemical cell answer key.
+
 For teachers. Personal project. Not affiliated with or endorsed by any school.
 
 # ChemFig Studio

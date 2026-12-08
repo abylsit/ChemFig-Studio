@@ -175,7 +175,7 @@ async function textCoverage(page) {
 
     await page.evaluate(() => localStorage.clear());
     await page.goto(built);
-    assert.equal(await page.$eval('html', el => el.lang), 'ru', 'Russian is the default');
+    assert.equal(await page.$eval('html', el => el.lang), 'kk', 'Kazakh is the default');
     const languages = await page.evaluate(() => CF.languages);
     const shell = fs.readFileSync(path.join(root, 'src', 'shell.html'), 'utf8');
     const shellKeys = await page.evaluate(html => {

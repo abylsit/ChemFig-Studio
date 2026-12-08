@@ -2,13 +2,13 @@
 var CF = window.CF = window.CF || {};
 (function () {
 'use strict';
-const langs = ['ru', 'kk', 'en'], storageKey = 'chemfig-lang';
+const langs = ['kk', 'ru', 'en'], storageKey = 'chemfig-lang';
 CF.languages = Object.create(null);
 let lang;
 if (typeof location !== 'undefined') {
   const query = new URLSearchParams(location.search).get('lang');
   let saved; try { saved = localStorage.getItem(storageKey); } catch (e) {}
-  lang = langs.includes(query) ? query : langs.includes(saved) ? saved : 'ru';
+  lang = langs.includes(query) ? query : langs.includes(saved) ? saved : 'kk';
 }
 // Headless callers of the rendering library have no page language.
 CF.lang = lang || 'en';

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="kk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -90,7 +90,7 @@ footer{padding:0 max(3vw,16px) 28px;color:var(--mute);font-size:13px}
 footer a{color:inherit}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:16px max(3vw,16px) 0}
-.chip{border:1px solid #cfd6d3;background:#fff;color:var(--ink);font:inherit;font-weight:500;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:40px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:500;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:40px}
 .chip:hover{border-color:var(--pink)}
 .chip[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
 @media(min-width:901px){.tabs{flex-wrap:wrap}}
@@ -102,8 +102,8 @@ footer a{color:inherit}
 <header>
   <div class="brand"><h1>ChemFig <b>Studio</b></h1><span class="sub" data-t>Publication-quality chemistry figures, computed from real chemistry, with test versions</span></div>
   <div class="langs" role="group" data-t-aria-label aria-label="Language">
-    <button class="btn" type="button" data-lang="ru" lang="ru">РУС</button>
     <button class="btn" type="button" data-lang="kk" lang="kk">ҚАЗ</button>
+    <button class="btn" type="button" data-lang="ru" lang="ru">РУС</button>
     <button class="btn" type="button" data-lang="en" lang="en">ENG</button>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -148,13 +148,13 @@ footer a{color:inherit}
 var CF = window.CF = window.CF || {};
 (function () {
 'use strict';
-const langs = ['ru', 'kk', 'en'], storageKey = 'chemfig-lang';
+const langs = ['kk', 'ru', 'en'], storageKey = 'chemfig-lang';
 CF.languages = Object.create(null);
 let lang;
 if (typeof location !== 'undefined') {
   const query = new URLSearchParams(location.search).get('lang');
   let saved; try { saved = localStorage.getItem(storageKey); } catch (e) {}
-  lang = langs.includes(query) ? query : langs.includes(saved) ? saved : 'ru';
+  lang = langs.includes(query) ? query : langs.includes(saved) ? saved : 'kk';
 }
 // Headless callers of the rendering library have no page language.
 CF.lang = lang || 'en';

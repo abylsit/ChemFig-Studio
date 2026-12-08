@@ -46,6 +46,8 @@ def build():
         'dist/chemfig-studio.html': LOCK.format(extra=''),
         'dist/app/index.html': LOCK.format(extra='; connect-src ipc: http://ipc.localhost'),
         'dist/web/index.html': '',
+        # the online copy served by GitHub Pages from the docs folder (same privacy lock as the single file)
+        'docs/index.html': LOCK.format(extra=''),
     }
     for path, csp in outs.items():
         html = base.replace('@CSP@', csp)

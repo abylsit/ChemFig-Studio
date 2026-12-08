@@ -14,15 +14,18 @@ function parseBoxes(s) {
   });
 }
 function classify(items) {
-  const sps = items.filter(i => i.n > 0).map(i => P.species(i.name)); if (!sps.length) return 'empty';
+  const sps = items.filter(i => i.n > 0).map(i => P.species(i.name)); if (!sps.length) return CF.t('empty');
   const names = [...new Set(items.filter(i => i.n > 0).map(i => i.name))];
   const isEl = sp => Object.keys(sp.counts).length === 1 && !sp.charge;
   const ionic = sps.some(sp => sp.charge);
-  if (names.length === 1) return isEl(sps[0]) ? 'pure element' : 'pure compound';
-  if (ionic && items.every(i => i.state === 's')) return 'ionic compound (solid)';
+  if (names.length === 1) return isEl(sps[0]) ? CF.t('pure element') : CF.t('pure compound');
+  if (ionic && items.every(i => i.state === 's')) return CF.t('ionic compound (solid)');
   const kinds = names.map(n => isEl(P.species(n)) ? 'element' : 'compound');
   const ke = kinds.filter(k => k === 'element').length, kc = kinds.length - ke;
-  return 'mixture of ' + (ke && kc ? `element${ke > 1 ? 's' : ''} and compound${kc > 1 ? 's' : ''}` : ke ? `${ke} elements` : `${kc} compounds`);
+  if (!ke) return CF.t`mixture of ${kc} compounds`;
+  if (!kc) return CF.t`mixture of ${ke} elements`;
+  if (ke === 1) return kc === 1 ? CF.t('mixture of element and compound') : CF.t('mixture of element and compounds');
+  return kc === 1 ? CF.t('mixture of elements and compound') : CF.t('mixture of elements and compounds');
 }
 // lay out every box's particles; k is px per unit, shared by all boxes so sizes compare
 function fillBox(rng, items, bx, k, opts) {
@@ -87,35 +90,36 @@ function drawBoxes(p, S, W, H, cm, boxes, o = {}) {
   return svg;
 }
 const PRESETS = {
-  phases: ['Phases of water', 'Solid: 16 H2O(s)\nLiquid: 16 H2O(l)\nGas: 6 H2O(g)'],
-  ecm: ['Elements, compounds, mixtures', 'A: 8 Ar\nB: 6 N2\nC: 6 H2O\nD: 4 N2, 4 O2, 3 Ar'],
-  ecm2: ['More classification', 'W: 6 CO2\nX: 4 He, 4 Ne\nY: 3 H2, 3 H2O\nZ: 12 Fe(s)'],
-  gases: ['Gas mixture', 'Container: 6 N2, 3 O2, 1 Ar'],
-  acids: ['Strong vs weak acid', 'Strong acid (HCl): 5 H3O+, 5 Cl- (aq)\nWeak acid (HF): 5 HF, 1 H3O+, 1 F- (aq)'],
-  buffer: ['Buffer', 'Buffer: 4 CH3COOH, 4 CH3COO-, 4 Na+ (aq)'],
-  qk: ['Q vs K', 'Equilibrium: 4 N2O4, 4 NO2\nAfter compression: 6 N2O4, 2 NO2'],
-  ionic: ['Ionic solid and solution', 'Solid NaCl: 12 Na+(s), 12 Cl-(s)\nDissolved: 6 Na+, 6 Cl- (aq)'],
-  metals: ['Element, ions, molecules', 'Metal: 15 Cu(s)\nSolution: 4 Cu2+, 8 NO3- (aq)\nGas: 5 NO2(g)']
+  phases: [CF.t('Phases of water'), 'Solid: 16 H2O(s)\nLiquid: 16 H2O(l)\nGas: 6 H2O(g)'],
+  ecm: [CF.t('Elements, compounds, mixtures'), 'A: 8 Ar\nB: 6 N2\nC: 6 H2O\nD: 4 N2, 4 O2, 3 Ar'],
+  ecm2: [CF.t('More classification'), 'W: 6 CO2\nX: 4 He, 4 Ne\nY: 3 H2, 3 H2O\nZ: 12 Fe(s)'],
+  gases: [CF.t('Gas mixture'), 'Container: 6 N2, 3 O2, 1 Ar'],
+  acids: [CF.t('Strong vs weak acid'), 'Strong acid (HCl): 5 H3O+, 5 Cl- (aq)\nWeak acid (HF): 5 HF, 1 H3O+, 1 F- (aq)'],
+  buffer: [CF.t('Buffer'), 'Buffer: 4 CH3COOH, 4 CH3COO-, 4 Na+ (aq)'],
+  qk: [CF.t('Q vs K'), 'Equilibrium: 4 N2O4, 4 NO2\nAfter compression: 6 N2O4, 2 NO2'],
+  ionic: [CF.t('Ionic solid and solution'), 'Solid NaCl: 12 Na+(s), 12 Cl-(s)\nDissolved: 6 Na+, 6 Cl- (aq)'],
+  metals: [CF.t('Element, ions, molecules'), 'Metal: 15 Cu(s)\nSolution: 4 Cu2+, 8 NO3- (aq)\nGas: 5 NO2(g)']
 };
+const boxLabels = {Solid: CF.t('Solid'), Liquid: CF.t('Liquid'), Gas: CF.t('Gas'), Container: CF.t('Container'), 'Strong acid (HCl)': CF.t('Strong acid (HCl)'), 'Weak acid (HF)': CF.t('Weak acid (HF)'), Buffer: CF.t('Buffer'), Equilibrium: CF.t('Equilibrium'), 'After compression': CF.t('After compression'), 'Solid NaCl': CF.t('Solid NaCl'), Dissolved: CF.t('Dissolved'), Metal: CF.t('Metal'), Solution: CF.t('Solution')};
 function pboxRender(p, S, W, H, cm) {
-  const boxes = parseBoxes(p.boxes); if (p.classCap) boxes.forEach(b => { b.caption = classify(b.items); });
+  const boxes = parseBoxes(p.boxes); boxes.forEach(b => { if (Object.hasOwn(boxLabels, b.label)) b.label = boxLabels[b.label]; }); if (p.classCap) boxes.forEach(b => { b.caption = classify(b.items); });
   const svg = drawBoxes(p, S, W, H, cm, boxes, {title: ''});
   const facts = boxes.map(b => { const tot = b.items.reduce((s, i) => s + i.n, 0); const c = classify(b.items);
-    const gas = b.items.length > 1 && b.items.every(i => i.state === 'g') ? '; mole fractions ' + b.items.map(i => `${i.name} ${(i.n / tot).toFixed(2)}`).join(', ') : '';
-    return `${b.label || 'Box'}: ${b.items.map(i => `${i.n} ${i.name}${i.state !== 'g' ? '(' + i.state + ')' : ''}`).join(', ')}; ${c}${gas}`; });
+    const gas = b.items.length > 1 && b.items.every(i => i.state === 'g') ? CF.t('; mole fractions ') + b.items.map(i => `${i.name} ${(i.n / tot).toFixed(2)}`).join(', ') : '';
+    return `${b.label || CF.t('Box')}: ${b.items.map(i => `${i.n} ${i.name}${i.state !== 'g' ? '(' + i.state + ')' : ''}`).join(', ')}; ${c}${gas}`; });
   return {body: svg, facts, key: facts.join(' | ')};
 }
 CF.register({
-  render: pboxRender, id: 'pbox', label: 'Particle boxes', group: 'Particles',
+  render: pboxRender, id: 'pbox', label: CF.t('Particle boxes'), group: 'Particles',
   defaults: {preset: 'ecm', boxes: PRESETS.ecm[1], psize: 1, key: 'species', charges: 'center', symbols: false, labels: true, classCap: false, captions: true, motion: false, seed: 4, aspect: 1},
-  note: 'One box per line: "Label: 4 H2O(l), 2 CO2". States: (s) packs a solid at the bottom, (l) a liquid, (g) spreads out, (aq) spreads out as dissolved particles. A state at the end of the line applies to the whole box. Charges: Na+, Cl-, SO4^2-.',
-  controls: p => FS('Boxes', ctl('fig', 'preset', 'Start from', 'sel', p, {opts: [...Object.entries(PRESETS).map(([k, v]) => [k, v[0]]), ['custom', 'My own']]}) + ctl('fig', 'boxes', 'One box per line (label: particles)', 'area', p, {rows: 4}))
-    + FS('Particles', ctl('fig', 'psize', 'Particle size (× auto)', 'num', p, {step: 0.1, min: 0.3}) + ctl('fig', 'charges', 'Ion charges', 'sel', p, {opts: [['center', 'On the ion'], ['corner', 'Beside the ion'], ['none', 'Hidden']]}) + ctl('fig', 'symbols', 'Element symbols on atoms', 'chk', p) + ctl('fig', 'motion', 'Motion lines on gas particles', 'chk', p) + ctl('fig', 'seed', 'Arrangement (any number)', 'num', p, {step: 1}))
-    + FS('Labels', ctl('fig', 'labels', 'Box labels', 'chk', p) + ctl('fig', 'classCap', 'Caption: element, compound or mixture', 'chk', p) + ctl('fig', 'key', 'Key', 'sel', p, {opts: [['species', 'Each particle'], ['atoms', 'Each element'], ['none', 'No key']]})),
+  note: CF.t('One box per line: "Label: 4 H2O(l), 2 CO2". States: (s) packs a solid at the bottom, (l) a liquid, (g) spreads out, (aq) spreads out as dissolved particles. A state at the end of the line applies to the whole box. Charges: Na+, Cl-, SO4^2-.'),
+  controls: p => FS(CF.t('Boxes'), ctl('fig', 'preset', CF.t('Start from'), 'sel', p, {opts: [...Object.entries(PRESETS).map(([k, v]) => [k, v[0]]), ['custom', CF.t('My own')]]}) + ctl('fig', 'boxes', CF.t('One box per line (label: particles)'), 'area', p, {rows: 4}))
+    + FS(CF.t('Particles'), ctl('fig', 'psize', CF.t('Particle size (× auto)'), 'num', p, {step: 0.1, min: 0.3}) + ctl('fig', 'charges', CF.t('Ion charges'), 'sel', p, {opts: [['center', CF.t('On the ion')], ['corner', CF.t('Beside the ion')], ['none', CF.t('Hidden')]]}) + ctl('fig', 'symbols', CF.t('Element symbols on atoms'), 'chk', p) + ctl('fig', 'motion', CF.t('Motion lines on gas particles'), 'chk', p) + ctl('fig', 'seed', CF.t('Arrangement (any number)'), 'num', p, {step: 1}))
+    + FS(CF.t('Labels'), ctl('fig', 'labels', CF.t('Box labels'), 'chk', p) + ctl('fig', 'classCap', CF.t('Caption: element, compound or mixture'), 'chk', p) + ctl('fig', 'key', CF.t('Key'), 'sel', p, {opts: [['species', CF.t('Each particle')], ['atoms', CF.t('Each element')], ['none', CF.t('No key')]]})),
   redrawOn: ['preset'],
   onChange: (k, p) => { if (k === 'preset' && PRESETS[p.preset]) { p.boxes = PRESETS[p.preset][1]; p.classCap = p.preset.startsWith('ecm'); } },
   varyDefaults: {vSeed: true, vShuffle: true},
-  varyControls: o => ctl('vt', 'vSeed', 'New arrangement for each form', 'chk', o) + ctl('vt', 'vShuffle', 'Shuffle the order of the boxes', 'chk', o),
+  varyControls: o => ctl('vt', 'vSeed', CF.t('New arrangement for each form'), 'chk', o) + ctl('vt', 'vShuffle', CF.t('Shuffle the order of the boxes'), 'chk', o),
   vary: (base, o, r, n) => Array.from({length: n}, () => { const p = {...base}; if (o.vSeed) p.seed = Math.floor(r() * 1e6);
     if (o.vShuffle) { const lines = String(base.boxes).split(/\n/).filter(x => x.trim()); const labels = lines.map(l => (l.match(/^([^:]{0,40}):/) || [])[1]); const bodies = CF.shuffle(r, lines.map(l => l.replace(/^[^:]{0,40}:\s*/, '')));
       p.boxes = bodies.map((b, i) => labels[i] ? `${labels[i]}: ${b}` : b).join('\n'); } return p; }),
@@ -145,23 +149,24 @@ function rxRender(p, S, W, H, cm) {
   if (p.showEq) boxes.forEach(b => b.caption = '');
   const svg = drawBoxes({...p, captions: false}, S, W, H, cm, boxes, {arrow: true, title: p.eqTitle ? '' : ''});
   const eqTxt = `${eq.R.map(s => (s.c > 1 ? s.c : '') + s.name).join(' + ')} → ${eq.Pr.map(s => (s.c > 1 ? s.c : '') + s.name).join(' + ')}`;
-  const facts = [`${eqTxt}${balanced(eq) ? '' : ' (check: this equation is not balanced)'}`, `Before: ${before.items.map(i => `${i.n} ${i.name}`).join(', ')}`,
-    `Limiting reactant: ${res.limiting === null ? 'none (both used up exactly)' : eq.R[res.limiting].name}; reaction runs ${res.ext} time${res.ext === 1 ? '' : 's'}`,
-    `After: ${after.items.map(i => `${i.n} ${i.name}`).join(', ') || 'nothing'}`];
-  return {body: svg, facts, key: `LR ${res.limiting === null ? 'none' : eq.R[res.limiting].name}; after: ${after.items.map(i => `${i.n} ${i.name}`).join(', ')}`};
+  const facts = [`${eqTxt}${balanced(eq) ? '' : CF.t(' (check: this equation is not balanced)')}`, CF.t`Before: ${before.items.map(i => `${i.n} ${i.name}`).join(', ')}`,
+    CF.t`Limiting reactant: ${res.limiting === null ? CF.t('none (both used up exactly)') : eq.R[res.limiting].name}; ${res.ext === 1 ? CF.t`reaction runs ${res.ext} time` : CF.t`reaction runs ${res.ext} times`}`,
+    CF.t`After: ${after.items.map(i => `${i.n} ${i.name}`).join(', ') || CF.t('nothing')}`];
+  return {body: svg, facts, key: CF.t`LR ${res.limiting === null ? CF.t('none') : eq.R[res.limiting].name}; after: ${after.items.map(i => `${i.n} ${i.name}`).join(', ')}`};
 }
 const RX = {h2o: ['2H2 + O2 -> 2H2O', '6, 2'], nh3: ['N2 + 3H2 -> 2NH3', '3, 6'], co2: ['2CO + O2 -> 2CO2', '5, 3'], hcl: ['H2 + Cl2 -> 2HCl', '4, 2'], ch4: ['CH4 + 2O2 -> CO2 + 2H2O', '3, 4'], no2: ['2NO + O2 -> 2NO2', '4, 3'], so3: ['2SO2 + O2 -> 2SO3', '5, 2']};
 CF.register({
-  render: rxRender, id: 'rxparticles', label: 'Reaction particles', group: 'Particles',
+  render: rxRender, id: 'rxparticles', label: CF.t('Reaction particles'), group: 'Particles',
   defaults: {rx: 'h2o', eq: RX.h2o[0], counts: RX.h2o[1], lb: 'Before', la: 'After', blankAfter: false, psize: 1, key: 'species', charges: 'center', symbols: false, labels: true, motion: false, seed: 7, aspect: 1, showEq: false},
-  note: 'Before and after boxes for any balanced equation. The app works out the limiting reactant and draws what is left over. Turn on "Leave the after box empty" for students to draw it.',
-  controls: p => FS('Reaction', ctl('fig', 'rx', 'Start from', 'sel', p, {opts: [...Object.keys(RX).map(k => [k, RX[k][0].replace('->', '→')]), ['custom', 'My own']]}) + ctl('fig', 'eq', 'Equation', 'text', p, {wide: true}) + ctl('fig', 'counts', 'Starting particles of each reactant, in order', 'text', p))
-    + FS('Boxes', ctl('fig', 'lb', 'First box label', 'text', p) + ctl('fig', 'la', 'Second box label', 'text', p) + ctl('fig', 'blankAfter', 'Leave the after box empty', 'chk', p) + ctl('fig', 'labels', 'Show box labels', 'chk', p))
-    + FS('Particles', ctl('fig', 'psize', 'Particle size (× auto)', 'num', p, {step: 0.1, min: 0.3}) + ctl('fig', 'symbols', 'Element symbols on atoms', 'chk', p) + ctl('fig', 'motion', 'Motion lines on gas particles', 'chk', p) + ctl('fig', 'key', 'Key', 'sel', p, {opts: [['species', 'Each particle'], ['atoms', 'Each element'], ['none', 'No key']]}) + ctl('fig', 'seed', 'Arrangement (any number)', 'num', p, {step: 1})),
+  prose: {lb: CF.t('Before'), la: CF.t('After')},
+  note: CF.t('Before and after boxes for any balanced equation. The app works out the limiting reactant and draws what is left over. Turn on "Leave the after box empty" for students to draw it.'),
+  controls: p => FS(CF.t('Reaction'), ctl('fig', 'rx', CF.t('Start from'), 'sel', p, {opts: [...Object.keys(RX).map(k => [k, RX[k][0].replace('->', '→')]), ['custom', CF.t('My own')]]}) + ctl('fig', 'eq', CF.t('Equation'), 'text', p, {wide: true}) + ctl('fig', 'counts', CF.t('Starting particles of each reactant, in order'), 'text', p))
+    + FS(CF.t('Boxes'), ctl('fig', 'lb', CF.t('First box label'), 'text', p) + ctl('fig', 'la', CF.t('Second box label'), 'text', p) + ctl('fig', 'blankAfter', CF.t('Leave the after box empty'), 'chk', p) + ctl('fig', 'labels', CF.t('Show box labels'), 'chk', p))
+    + FS(CF.t('Particles'), ctl('fig', 'psize', CF.t('Particle size (× auto)'), 'num', p, {step: 0.1, min: 0.3}) + ctl('fig', 'symbols', CF.t('Element symbols on atoms'), 'chk', p) + ctl('fig', 'motion', CF.t('Motion lines on gas particles'), 'chk', p) + ctl('fig', 'key', CF.t('Key'), 'sel', p, {opts: [['species', CF.t('Each particle')], ['atoms', CF.t('Each element')], ['none', CF.t('No key')]]}) + ctl('fig', 'seed', CF.t('Arrangement (any number)'), 'num', p, {step: 1})),
   redrawOn: ['rx'],
   onChange: (k, p) => { if (k === 'rx' && RX[p.rx]) { p.eq = RX[p.rx][0]; p.counts = RX[p.rx][1]; } },
   varyDefaults: {vCounts: true},
-  varyControls: o => ctl('vt', 'vCounts', 'Different starting amounts on each form', 'chk', o),
+  varyControls: o => ctl('vt', 'vCounts', CF.t('Different starting amounts on each form'), 'chk', o),
   vary: (base, o, r, n) => Array.from({length: n}, () => { const p = {...base}; if (o.vCounts) { const eq = parseEq(base.eq); p.counts = eq.R.map(s => s.c * (1 + Math.floor(r() * 3)) + Math.floor(r() * s.c * 2)).join(', '); p.seed = Math.floor(r() * 1e6); } return p; }),
   fileName: () => 'reaction-particles',
   test: {parseEq, react, balanced}

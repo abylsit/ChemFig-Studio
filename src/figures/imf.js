@@ -6,7 +6,7 @@ const NONPOLAR = new Set(['h2', 'f2', 'cl2', 'br2', 'i2', 'n2', 'o2', 'ch4', 'cc
 const NOBLE = {he: 'He', ne: 'Ne', ar: 'Ar', kr: 'Kr', xe: 'Xe'};
 const NOBLE_R = {He: 0.32, Ne: 0.4, Ar: 0.55, Kr: 0.62, Xe: 0.72};
 const IONS = {'li+': ['Li', 1, 0.32], 'na+': ['Na', 1, 0.42], 'k+': ['K', 1, 0.56], 'mg2+': ['Mg', 2, 0.32], 'ca2+': ['Ca', 2, 0.45], 'al3+': ['Al', 3, 0.28], 'f-': ['F', -1, 0.56], 'cl-': ['Cl', -1, 0.72], 'br-': ['Br', -1, 0.8], 'i-': ['I', -1, 0.92]};
-const FORCE = {hb: 'Hydrogen bonding', dd: 'Dipole–dipole', id: 'Ion–dipole', ldf: 'London dispersion', did: 'Dipole–induced dipole', ii: 'Ion–ion'};
+const FORCE = {hb: CF.t('Hydrogen bonding'), dd: CF.t('Dipole–dipole'), id: CF.t('Ion–dipole'), ldf: CF.t('London dispersion'), did: CF.t('Dipole–induced dipole'), ii: CF.t('Ion–ion')};
 const kind = k => IONS[k] ? 'ion' : NOBLE[k] ? 'noble' : M.LIB[k] ? 'mol' : null;
 const isPolar = k => kind(k) === 'mol' && !NONPOLAR.has(k);
 const st0 = k => M.structures(k, 'fc')[0];
@@ -70,8 +70,8 @@ function pairScene(a, b, o) {
   let aR = endAtom(A, 1), bL = endAtom(B, -1); if (isPolar(a)) aR = at(A, ends(a)[1]); if (isPolar(b)) { const t = at(B, ends(b)[0]); const clear = B.m.atoms.every((q, i) => { if (q[1] === t[0] && q[2] === t[1]) return true; const vx = t[0] - aR[0], vy = t[1] - aR[1], L2 = vx * vx + vy * vy; const u = Math.max(0, Math.min(1, ((q[1] - aR[0]) * vx + (q[2] - aR[1]) * vy) / L2)); return Math.hypot(aR[0] + u * vx - q[1], aR[1] + u * vy - q[2]) > 0.45; }); if (clear) bL = t; }
   if (main === 'dd') { sc.links.push({a: aR, b: bL, t: 'dd'}); sc.deltas.push({x: aR[0], y: aR[1], s: '−', ref: [aR[0] - 1, aR[1]]}, {x: bL[0], y: bL[1], s: '+', ref: [bL[0] + 1, bL[1]]}); const aL = at(A, ends(a)[0]), bR = at(B, ends(b)[1]); sc.deltas.push({x: aL[0], y: aL[1], s: '+', ref: [aL[0] + 1, aL[1]]}, {x: bR[0], y: bR[1], s: '−', ref: [bR[0] - 1, bR[1]]}); }
   else { // dispersion or dipole-induced dipole: electron clouds shifted toward +x
-    if (main === 'ldf') sc.clouds.push({item: 0, cap: 'instantaneous dipole'}); else { const aL = isPolar(a) ? at(A, ends(a)[0]) : endAtom(A, -1); sc.deltas.push({x: aR[0], y: aR[1], s: '−', ref: [aR[0] - 1, aR[1]]}, {x: aL[0], y: aL[1], s: '+', ref: [aL[0] + 1, aL[1]]}); }
-    sc.clouds.push({item: 1, cap: 'induced dipole', flip: main === 'did'}); sc.links.push({a: aR, b: bL, t: main}); }
+    if (main === 'ldf') sc.clouds.push({item: 0, cap: CF.t('instantaneous dipole')}); else { const aL = isPolar(a) ? at(A, ends(a)[0]) : endAtom(A, -1); sc.deltas.push({x: aR[0], y: aR[1], s: '−', ref: [aR[0] - 1, aR[1]]}, {x: aL[0], y: aL[1], s: '+', ref: [aL[0] + 1, aL[1]]}); }
+    sc.clouds.push({item: 1, cap: CF.t('induced dipole'), flip: main === 'did'}); sc.links.push({a: aR, b: bL, t: main}); }
   return sc;
 }
 function networkScene(k, o) { const sc = {items: [], links: [], deltas: [], clouds: [], force: 'hb', all: forces(k, k), a: k, b: k};
@@ -113,7 +113,7 @@ function drawScene(sc, X0, Y0, U, S, p, lid) { // X0,Y0: screen point of world o
     const sa = L.from === 'edge' ? fs * 0.15 : r0, sb = r0; a = [a[0] + u[0] * sa, a[1] + u[1] * sa]; b = [b[0] - u[0] * sb, b[1] - u[1] * sb];
     if (L.t === 'ldf' || L.t === 'did') return;
     g += `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${linkC}" stroke-width="${f(lw * 1.2)}" stroke-dasharray="${f(lw * (L.t === 'hb' ? 1.2 : 3))} ${f(lw * 2.2)}" stroke-linecap="round"/>`;
-    if (p.linkLabels && i === 0) { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; let an = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; if (an > 90) an -= 180; if (an < -90) an += 180; const ar = an * Math.PI / 180; over += `<g transform="translate(${f(mx - Math.sin(ar) * fs * 0.85)} ${f(my + Math.cos(ar) * fs * 0.85)}) rotate(${f(an)})">` + text(0, 0, {hb: 'hydrogen bond', dd: 'dipole–dipole', id: 'ion–dipole', ii: 'ion–ion'}[L.t] || '', {fs: fs * 0.5, a: 'middle', c: linkC, halo: true}) + '</g>'; } });
+    if (p.linkLabels && i === 0) { const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; let an = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; if (an > 90) an -= 180; if (an < -90) an += 180; const ar = an * Math.PI / 180; over += `<g transform="translate(${f(mx - Math.sin(ar) * fs * 0.85)} ${f(my + Math.cos(ar) * fs * 0.85)}) rotate(${f(an)})">` + text(0, 0, {hb: CF.t('hydrogen bond'), dd: CF.t('dipole–dipole'), id: CF.t('ion–dipole'), ii: CF.t('ion–ion')}[L.t] || '', {fs: fs * 0.5, a: 'middle', c: linkC, halo: true}) + '</g>'; } });
   if (p.deltas) { const bondDirs = (x, y) => { const out = []; sc.items.forEach(P => { if (P.type !== 'mol') return; P.m.atoms.forEach((q, i) => { if (Math.hypot(q[1] - x, q[2] - y) > 1e-6) return; M.neighbors(P.m, i).forEach(([j]) => out.push(Math.atan2(-(P.m.atoms[j][2] - y), P.m.atoms[j][1] - x))); if (p.lp) { const pts = P.m.atoms.map(a => ({x: a[1], y: -a[2]})); M.lpSlots(pts, P.m, i, P.st.lps[i]).forEach(a => out.push(a)); } }); }); return out; };
     sc.deltas.forEach(D => { const used = bondDirs(D.x, D.y); if (D.ref) used.push(Math.atan2(-(D.ref[1] - D.y), D.ref[0] - D.x)); let best = -Math.PI / 2, bd = -1;
       [-90, -45, -135, 0, 180, 45, 135, 90].forEach((dg, ci) => { const a = dg * Math.PI / 180; let m = 9; used.forEach(u => { const x = Math.abs(Math.atan2(Math.sin(a - u), Math.cos(a - u))); if (x < m) m = x; }); if (m - ci * 0.02 > bd) { bd = m - ci * 0.02; best = a; } });
@@ -135,28 +135,28 @@ function imfRender(p, S, W, H, cm) {
   scenes.forEach((sc, i) => { const b = boxes[i]; const col = i % cols, row = Math.floor(i / cols); const cy0 = top + row * (cellH + capH);
     const X0 = col * cellW + cellW / 2 - (b.x0 + b.w / 2) * U, Y0 = cy0 + cellH / 2 + (b.y0 + b.h / 2) * U;
     svg += `<g data-lid="s${i}"${CF.off['s' + i] ? ` transform="translate(${f(CF.off['s' + i][0])} ${f(CF.off['s' + i][1])})"` : ''}>${drawScene(sc, X0, Y0, U, S, p, i)}</g>`;
-    const lab = `${nm(sc.a)}${p.scene === 'pair' || p.scene === 'compare' ? ' and ' + nm(sc.b) : ''}`;
+    const lab = `${nm(sc.a)}${p.scene === 'pair' || p.scene === 'compare' ? CF.t(' and ||pair') + nm(sc.b) : ''}`;
     const cx = col * cellW + cellW / 2; const capY = cy0 + cellH + fs * 1.15;
     if (p.caption !== 'none') { svg += text(cx, capY, p.caption === 'pair' ? lab : FORCE[sc.force], {fs, a: 'middle', rich: 'auto', b: p.caption !== 'pair', id: 'c' + i});
       if (p.caption === 'all') svg += text(cx, capY + fs * 1.3, (n > 1 ? '' : lab + ': ') + sc.all.map(x => FORCE[x].toLowerCase()).join(', '), {fs: fs * 0.78, a: 'middle', rich: 'auto', c: S.mute, id: 'd' + i}); }
   });
-  const facts = scenes.map(sc => `${nm(sc.a).replace(/[_{}^]/g, '')} with ${nm(sc.b).replace(/[_{}^]/g, '')}: strongest ${FORCE[sc.force].toLowerCase()}; all forces present: ${sc.all.map(x => FORCE[x].toLowerCase()).join(', ')}`);
+  const facts = scenes.map(sc => CF.t`${nm(sc.a).replace(/[_{}^]/g, '')} with ${nm(sc.b).replace(/[_{}^]/g, '')}: strongest ${FORCE[sc.force].toLowerCase()}; all forces present: ${sc.all.map(x => FORCE[x].toLowerCase()).join(', ')}`);
   return {body: svg, facts, key: facts.join(' | ')};
 }
 const nm = k => IONS[k] ? IONS[k][0] + '^{' + M.qs(IONS[k][1]) + '}' : NOBLE[k] || M.label(M.LIB[k].f);
-const SPOPTS = () => [...Object.keys(NOBLE).map(k => [k, NOBLE[k] + ' (atom)']), ...Object.keys(IONS).map(k => [k, IONS[k][0] + M.qs(IONS[k][1]) + ' (ion)']), ...M.KEYS.filter(k => !M.LIB[k].q).map(k => [k, `${M.LIB[k].f}  ${M.LIB[k].name}`])];
+const SPOPTS = () => [...Object.keys(NOBLE).map(k => [k, CF.t`${NOBLE[k]} (atom)`]), ...Object.keys(IONS).map(k => [k, CF.t`${IONS[k][0] + M.qs(IONS[k][1])} (ion)`]), ...M.KEYS.filter(k => !M.LIB[k].q).map(k => [k, `${M.LIB[k].f}  ${M.LIB[k].name}`])];
 CF.register({
-  render: imfRender, id: 'imf', label: 'Intermolecular forces', group: 'Molecules',
+  render: imfRender, id: 'imf', label: CF.t('Intermolecular forces'), group: 'Molecules',
   defaults: {scene: 'pair', a: 'h2o', b: 'h2o', force: 'auto', n: 3, list: 'h2o/h2o, hcl/hcl, ch4/ch4, na+/h2o', lp: true, deltas: true, linkLabels: true, cloudCaps: true, caption: 'force', size: 1, atomScale: 1},
-  note: 'Hydrogen bonds are drawn from an H on N, O or F to a lone pair on N, O or F of the next particle. London dispersion shows shifted electron clouds. For a comparison row, type pairs as a/b separated by commas, for example "h2o/h2o, hcl/hcl, na+/h2o, ar/ar".',
-  controls: p => FS('Scene', ctl('fig', 'scene', 'Draw', 'sel', p, {opts: [['pair', 'Two particles'], ['network', 'Hydrogen-bonded cluster (one molecule and its neighbors)'], ['chain', 'Hydrogen-bonded chain'], ['compare', 'Row of pairs to compare']]})
-      + ctl('fig', 'a', 'First particle', 'sel', p, {opts: SPOPTS()}) + ctl('fig', 'b', 'Second particle', 'sel', p, {opts: SPOPTS()}) + ctl('fig', 'force', 'Force to show', 'sel', p, {opts: [['auto', 'Strongest one present'], ['hb', 'Hydrogen bonding'], ['dd', 'Dipole–dipole'], ['id', 'Ion–dipole'], ['did', 'Dipole–induced dipole'], ['ldf', 'London dispersion']]})
-      + ctl('fig', 'n', 'Molecules in the chain', 'num', p, {step: 1, min: 2, max: 5}) + ctl('fig', 'list', 'Pairs to compare (a/b, ...)', 'text', p, {wide: true}))
-    + FS('Labels', ctl('fig', 'lp', 'Lone pairs', 'chk', p) + ctl('fig', 'deltas', 'Partial charges (δ+, δ−)', 'chk', p) + ctl('fig', 'linkLabels', 'Label the dashed line', 'chk', p) + ctl('fig', 'cloudCaps', 'Label the electron clouds', 'chk', p)
-      + ctl('fig', 'caption', 'Caption', 'sel', p, {opts: [['force', 'Name of the force'], ['pair', 'The two particles (for a quiz)'], ['all', 'Force and every force present'], ['none', 'None']]}) + ctl('fig', 'size', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
+  note: CF.t('Hydrogen bonds are drawn from an H on N, O or F to a lone pair on N, O or F of the next particle. London dispersion shows shifted electron clouds. For a comparison row, type pairs as a/b separated by commas, for example "h2o/h2o, hcl/hcl, na+/h2o, ar/ar".'),
+  controls: p => FS(CF.t('Scene'), ctl('fig', 'scene', CF.t('Draw'), 'sel', p, {opts: [['pair', CF.t('Two particles')], ['network', CF.t('Hydrogen-bonded cluster (one molecule and its neighbors)')], ['chain', CF.t('Hydrogen-bonded chain')], ['compare', CF.t('Row of pairs to compare')]]})
+      + ctl('fig', 'a', CF.t('First particle'), 'sel', p, {opts: SPOPTS()}) + ctl('fig', 'b', CF.t('Second particle'), 'sel', p, {opts: SPOPTS()}) + ctl('fig', 'force', CF.t('Force to show'), 'sel', p, {opts: [['auto', CF.t('Strongest one present')], ['hb', CF.t('Hydrogen bonding')], ['dd', CF.t('Dipole–dipole')], ['id', CF.t('Ion–dipole')], ['did', CF.t('Dipole–induced dipole')], ['ldf', CF.t('London dispersion')]]})
+      + ctl('fig', 'n', CF.t('Molecules in the chain'), 'num', p, {step: 1, min: 2, max: 5}) + ctl('fig', 'list', CF.t('Pairs to compare (a/b, ...)'), 'text', p, {wide: true}))
+    + FS(CF.t('Labels'), ctl('fig', 'lp', CF.t('Lone pairs'), 'chk', p) + ctl('fig', 'deltas', CF.t('Partial charges (δ+, δ−)'), 'chk', p) + ctl('fig', 'linkLabels', CF.t('Label the dashed line'), 'chk', p) + ctl('fig', 'cloudCaps', CF.t('Label the electron clouds'), 'chk', p)
+      + ctl('fig', 'caption', CF.t('Caption'), 'sel', p, {opts: [['force', CF.t('Name of the force')], ['pair', CF.t('The two particles (for a quiz)')], ['all', CF.t('Force and every force present')], ['none', CF.t('None')]]}) + ctl('fig', 'size', CF.t('Size (× auto)'), 'num', p, {step: 0.1, min: 0.3})),
   numeric: ['n'],
   varyDefaults: {vPair: true},
-  varyControls: o => ctl('vt', 'vPair', 'Different pair on each form', 'chk', o),
+  varyControls: o => ctl('vt', 'vPair', CF.t('Different pair on each form'), 'chk', o),
   vary: (base, o, r, n) => { const pool = CF.shuffle(r, [['h2o', 'h2o'], ['nh3', 'nh3'], ['hf', 'hf'], ['ch3oh', 'h2o'], ['hcl', 'hcl'], ['ch2o', 'ch2o'], ['ch4', 'ch4'], ['i2', 'i2'], ['co2', 'co2'], ['na+', 'h2o'], ['cl-', 'h2o'], ['ar', 'ar'], ['nh3', 'h2o'], ['ch3cl', 'ch3cl']]);
     return Array.from({length: n}, (_, i) => o.vPair ? {...base, scene: base.scene === 'compare' ? 'compare' : 'pair', a: pool[i % pool.length][0], b: pool[i % pool.length][1], list: base.scene === 'compare' ? CF.shuffle(r, pool).slice(0, 4).map(x => x.join('/')).join(', ') : base.list} : {...base}); },
   fileName: p => 'imf-' + (p.scene === 'compare' ? 'compare' : p.a + '-' + p.b),

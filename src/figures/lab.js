@@ -40,20 +40,20 @@ const SCENES = {
   titration(m, S, p) { let g = stand(m, 28, 78, 4, S); const lc = liquidCol(S, '#dcebfa'); g += clamp(m, 28, 16, 52, S); g += buret(m, 52, 4, 46, 3.2, 10, lc, S);
     const fl = erlen(m, 52, 75.8, 22, 18, 5, 0.42, liquidCol(S, p.indicator === 'none' ? '#eef4fa' : p.indicator === 'phth' ? '#f6c2df' : p.indicator === 'mo' ? '#f2b27a' : '#cfe8b8'), S); g += (p.stir ? hotplate(m, 52, 78, 26, S) : '') + fl.svg;
     if (p.stir) g += `<rect x="${f(m.X(49.5))}" y="${f(m.Y(74.3))}" width="${f(5 * m.k)}" height="${f(1.1 * m.k)}" rx="${f(0.5 * m.k)}" fill="#fff" ${st(S, 0.6)}/>`;
-    return {svg: g, labels: [['buret', 53.6, 24, p.titrant], ['stopcock', 56, 48.3], ['ring stand', 28.8, 30], ['buret clamp', 40, 16], ['Erlenmeyer flask', 60, 69, p.analyte]].concat(p.stir ? [['magnetic stirrer', 64, 75]] : [])}; },
+    return {svg: g, labels: [[CF.t('buret'), 53.6, 24, p.titrant], [CF.t('stopcock'), 56, 48.3], [CF.t('ring stand'), 28.8, 30], [CF.t('buret clamp'), 40, 16], [CF.t('Erlenmeyer flask'), 60, 69, p.analyte]].concat(p.stir ? [[CF.t('magnetic stirrer'), 64, 75]] : [])}; },
   calorimeter(m, S, p) { let g = ''; const lc = liquidCol(S, '#dcebfa'); const cup = (dx, dy, c) => `<path d="${pth(m, [['M', 34 + dx, 30 + dy], ['L', 39 + dx, 74], ['L', 61 - dx, 74], ['L', 66 - dx, 30 + dy], ['Z']])}" fill="${c}" ${st(S)}/>`;
     g += beakerU(m, 28, 46, 44, 30, 0, '', S, false).svg; g += cup(0, 0, S.mode === 'color' ? '#fbfbf7' : '#fff') + cup(1.2, 2, S.mode === 'color' ? '#fbfbf7' : '#fff');
     g += `<path d="${pth(m, [['M', 37.4, 50], ['L', 40.4, 73], ['L', 59.6, 73], ['L', 62.6, 50], ['Z']])}" fill="${lc}" stroke="none"/><path d="${pth(m, [['M', 37.4, 50], ['L', 62.6, 50]])}" ${st(S, 0.6)}/>`;
     g += rect(m, 32, 29, 36, 2, S.mode === 'color' ? '#d9c7a3' : '#ddd', S, ' rx="0.5"'); g += thermo(m, 45, 4, 66, S, 40);
     g += `<path d="${pth(m, [['M', 55, 6], ['L', 55, 66], ['M', 51, 66], ['L', 59, 66]])}" fill="none" ${st(S, 1.2)}/><ellipse cx="${f(m.X(55))}" cy="${f(m.Y(66))}" rx="${f(4 * m.k)}" ry="${f(1 * m.k)}" fill="none" ${st(S, 1)}/>`;
-    return {svg: g, labels: [['thermometer', 45.7, 12], ['stirrer', 55.7, 16], ['lid', 67, 30], ['nested foam cups', 64.5, 40], [p.solution || 'solution', 58, 62], ['beaker for support', 71, 60]]}; },
+    return {svg: g, labels: [[CF.t('thermometer'), 45.7, 12], [CF.t('stirrer'), 55.7, 16], [CF.t('lid'), 67, 30], [CF.t('nested foam cups'), 64.5, 40], [p.solution || CF.t('solution'), 58, 62], [CF.t('beaker for support'), 71, 60]]}; },
   filtration(m, S, p) { let g = stand(m, 22, 78, 4, S); g += ringOn(m, 22, 26, 52, 9, S);
     g += `<path d="${pth(m, [['M', 40, 18], ['L', 64, 18], ['L', 53.4, 34], ['L', 53.4, 46], ['L', 50.6, 47], ['L', 50.6, 34], ['Z']])}" fill="${glass(S)}" ${st(S)}/>`;
     g += `<path d="${pth(m, [['M', 42.5, 19], ['L', 61.5, 19], ['L', 52, 32], ['Z']])}" fill="${S.mode === 'color' ? '#fffdf2' : '#fff'}" ${st(S, 0.7, ' stroke-dasharray="1.5 1"')}/>`;
     g += `<path d="${pth(m, [['M', 49, 28], ['L', 55, 28], ['L', 52, 32], ['Z']])}" fill="${S.mode === 'color' ? '#e9e2a8' : '#bbb'}" ${st(S, 0.6)}/>`;
     const B = beakerU(m, 40, 50, 24, 26, 0.3, liquidCol(S, '#e6f1fb'), S); g += B.svg;
     g += `<path d="${pth(m, [['M', 52, 47], ['L', 52, 70]])}" stroke="${S.mode === 'color' ? '#7fb2e5' : '#999'}" stroke-width="${f(0.5 * m.k)}" stroke-dasharray="${f(1 * m.k)} ${f(1.2 * m.k)}"/>`;
-    return {svg: g, labels: [['funnel', 62, 22], ['filter paper', 44, 21], ['residue (precipitate)', 54, 29.5], ['ring', 44, 26], ['ring stand', 22.8, 40], ['filtrate', 62, 72]]}; },
+    return {svg: g, labels: [[CF.t('funnel'), 62, 22], [CF.t('filter paper'), 44, 21], [CF.t('residue (precipitate)'), 54, 29.5], [CF.t('ring'), 44, 26], [CF.t('ring stand'), 22.8, 40], [CF.t('filtrate'), 62, 72]]}; },
   distillation(m, S, p) { let g = ''; const lc = liquidCol(S, '#dcebfa'); const heat = p.heat === 'burner' ? burner(m, 22, 79, 13, S) : hotplate(m, 22, 79, 22, S);
     const cy = p.heat === 'burner' ? 54 : 63, r = 9; g += heat;
     g += `<path d="${pth(m, [['M', 19.8, cy - r + 0.4], ['L', 19.8, cy - r - 9], ['L', 24.2, cy - r - 9], ['L', 24.2, cy - r + 0.4]])}" fill="${glass(S)}" ${st(S)}/>`;
@@ -71,7 +71,7 @@ const SCENES = {
     g += tubeLine(m, [wIn, [wIn[0], wIn[1] + 6]], S, 1.2) + tubeLine(m, [wOut, [wOut[0], wOut[1] - 6]], S, 1.2);
     const wc = S.mode === 'color' ? '#1f5fbf' : '#000'; g += CF.arrow(m.X(wIn[0] + 2.2), m.Y(wIn[1] + 6), m.X(wIn[0] + 2.2), m.Y(wIn[1] + 1.5), {c: wc, w: S.lw, hl: 1.5 * m.k}) + CF.arrow(m.X(wOut[0] - 2.2), m.Y(wOut[1] - 1.5), m.X(wOut[0] - 2.2), m.Y(wOut[1] - 6), {c: wc, w: S.lw, hl: 1.5 * m.k});
     const fl = erlen(m, 76, 79, 16, 14, 4.4, 0.25, lc, S); g += fl.svg; g += `<path d="${pth(m, [['M', cx2 + 3 * Math.cos(ang), cy2 + 3 * Math.sin(ang)], ['L', 75, 70]])}" stroke="${S.mode === 'color' ? '#7fb2e5' : '#999'}" stroke-width="${f(0.45 * m.k)}" stroke-dasharray="${f(0.8 * m.k)} ${f(1 * m.k)}"/>`;
-    return {svg: g, labels: [['thermometer', 22.8, hy - 16], ['distilling flask', 13, cy], [p.heat === 'burner' ? 'Bunsen burner' : 'hot plate', 12, p.heat === 'burner' ? 72 : 76], ['condenser', 52, hy + 9], ['water in', wIn[0] + 1, wIn[1] + 6], ['water out', wOut[0] - 1, wOut[1] - 6], ['distillate', 80, 74]]}; },
+    return {svg: g, labels: [[CF.t('thermometer'), 22.8, hy - 16], [CF.t('distilling flask'), 13, cy], [p.heat === 'burner' ? CF.t('Bunsen burner') : CF.t('hot plate'), 12, p.heat === 'burner' ? 72 : 76], [CF.t('condenser'), 52, hy + 9], [CF.t('water in'), wIn[0] + 1, wIn[1] + 6], [CF.t('water out'), wOut[0] - 1, wOut[1] - 6], [CF.t('distillate'), 80, 74]]}; },
   gasover(m, S, p) { let g = ''; const wc = liquidCol(S, '#cfe3f7');
     g += `<path d="${pth(m, [['M', 44, 52], ['L', 44, 78], ['L', 96, 78], ['L', 96, 52]])}" fill="${glass(S)}" stroke="none"/><rect x="${f(m.X(44))}" y="${f(m.Y(57))}" width="${f(52 * m.k)}" height="${f(21 * m.k)}" fill="${wc}"/><path d="${pth(m, [['M', 44, 57], ['L', 96, 57]])}" ${st(S, 0.6)}/><path d="${pth(m, [['M', 44, 52], ['L', 44, 78], ['L', 96, 78], ['L', 96, 52]])}" fill="none" ${st(S)}/>`;
     const gx = 74, gw = 9, gt = 14, gb = 70, gasY = 14 + (gb - gt) * (1 - p.gas); g += `<rect x="${f(m.X(gx - gw / 2))}" y="${f(m.Y(gt))}" width="${f(gw * m.k)}" height="${f((gb - gt) * m.k)}" fill="${glass(S)}" stroke="none"/><rect x="${f(m.X(gx - gw / 2))}" y="${f(m.Y(gasY))}" width="${f(gw * m.k)}" height="${f((gb - gasY) * m.k)}" fill="${wc}"/>`;
@@ -80,24 +80,24 @@ const SCENES = {
     const fl = erlen(m, 20, 78, 18, 20, 5, 0.35, liquidCol(S, '#e9f3d9'), S); g += fl.svg; g += rect(m, 17.2, fl.nt - 2.5, 5.6, 3.5, S.mode === 'color' ? '#7a5a3a' : '#888', S, ' rx="0.6"');
     g += tubeLine(m, [[20, fl.nt - 2], [20, 8], [56, 8], [56, 60], [72.5, 72], [73, 66]], S, 1.1); g += bubblesU(m, 73.5, 56, 66, S);
     if (p.ptotal) g += text(m.X(70), m.Y(6), '', {fs: S.fs});
-    return {svg: g, labels: [['reaction flask', 11, 68, p.reaction], ['delivery tube', 38, 8], [`gas collected${p.gasName ? ', ' + p.gasName : ''}`, 79, gt + 4], ['water', 90, 66], ['inverted graduated cylinder', 79, 44], ['trough of water', 92, 74]]}; },
+    return {svg: g, labels: [[CF.t('reaction flask'), 11, 68, p.reaction], [CF.t('delivery tube'), 38, 8], [CF.t`gas collected${p.gasName ? ', ' + p.gasName : ''}`, 79, gt + 4], [CF.t('water'), 90, 66], [CF.t('inverted graduated cylinder'), 79, 44], [CF.t('trough of water'), 92, 74]]}; },
   crucible(m, S, p) { let g = stand(m, 22, 78, 4, S); g += ringOn(m, 22, 44, 55, 8, S); g += burner(m, 55, 78, 14, S);
     g += `<path d="${pth(m, [['M', 46, 44.6], ['L', 64, 44.6], ['M', 47.5, 43.2], ['L', 55, 46.2], ['M', 62.5, 43.2], ['L', 55, 46.2]])}" fill="none" stroke="${S.mode === 'color' ? '#c9a27a' : '#999'}" stroke-width="${f(1 * m.k)}" stroke-linecap="round"/>`;
     g += `<path d="${pth(m, [['M', 49, 34], ['L', 51, 44], ['Q', 55, 46, 59, 44], ['L', 61, 34], ['Z']])}" fill="${S.mode === 'color' ? '#f4f1ea' : '#fff'}" ${st(S)}/>`;
     g += `<path d="${pth(m, [['M', 51.6, 41], ['Q', 55, 43, 58.4, 41], ['L', 58.9, 39], ['L', 51.1, 39], ['Z']])}" fill="${S.mode === 'color' ? (p.dehydrated ? '#e8e8e8' : '#4a8fd6') : '#bbb'}" stroke="none"/>`;
     g += `<path d="${pth(m, [['M', 48, 32.6], ['L', 61, 30.2]])}" ${st(S, 2.4)}/><path d="${pth(m, [['M', 54, 31.4], ['L', 54.6, 29.8]])}" ${st(S, 1.4)}/>`;
-    return {svg: g, labels: [['crucible lid (ajar)', 61, 30], ['crucible', 61, 36, p.sample], ['clay triangle', 64.5, 44.6], ['ring', 47, 44], ['Bunsen burner', 58, 72], ['ring stand', 22.8, 30]]}; },
+    return {svg: g, labels: [[CF.t('crucible lid (ajar)'), 61, 30], [CF.t('crucible'), 61, 36, p.sample], [CF.t('clay triangle'), 64.5, 44.6], [CF.t('ring'), 47, 44], [CF.t('Bunsen burner'), 58, 72], [CF.t('ring stand'), 22.8, 30]]}; },
   glassware(m, S, p) { let g = ''; const lc = liquidCol(S, '#dcebfa'); const L = [];
-    g += beakerU(m, 2, 50, 12, 26, 0.45, lc, S).svg; L.push(['beaker', 8, 78]);
-    g += erlen(m, 24, 76, 13, 22, 3.6, 0.35, lc, S).svg; L.push(['Erlenmeyer flask', 24, 78]);
-    g += rect(m, 37, 20, 5, 54, glass(S), S) + `<rect x="${f(m.X(37))}" y="${f(m.Y(46))}" width="${f(5 * m.k)}" height="${f(28 * m.k)}" fill="${lc}"/>` + rect(m, 37, 20, 5, 54, 'none', S) + `<path d="${pth(m, [['M', 34, 74], ['L', 45, 74], ['L', 45, 76], ['L', 34, 76], ['Z']])}" fill="${glass(S)}" ${st(S)}/>`; for (let v = 24; v < 72; v += 3) g += `<path d="${pth(m, [['M', 37, v], ['L', 38.6, v]])}" ${st(S, 0.5)}/>`; L.push(['graduated cylinder', 39.5, 78]);
-    g += `<path d="${pth(m, [['M', 54, 20], ['L', 54, 54], ['A', 8, 8, 0, 1, 0, 58, 54], ['L', 58, 20]])}" fill="${glass(S)}" ${st(S)}/><path d="${pth(m, [['M', 48.32, 64], ['A', 8, 8, 0, 0, 0, 63.68, 64], ['Z']])}" fill="${lc}" ${st(S, 0.5)}/><path d="${pth(m, [['M', 53.4, 34], ['L', 58.6, 34]])}" ${st(S, 0.8)}/>`; L.push(['volumetric flask', 56, 78]);
-    g += buret(m, 72, 6, 66, 2.8, 22, lc, S); L.push(['buret', 72, 78]);
-    g += `<path d="${pth(m, [['M', 85, 6], ['L', 85, 30], ['Q', 82.5, 33, 82.5, 38], ['Q', 82.5, 43, 85, 46], ['L', 85.4, 72], ['L', 86.6, 72], ['L', 87, 46], ['Q', 89.5, 43, 89.5, 38], ['Q', 89.5, 33, 87, 30], ['L', 87, 6], ['Z']])}" fill="${glass(S)}" ${st(S)}/><path d="${pth(m, [['M', 84.6, 18], ['L', 87.4, 18]])}" ${st(S, 0.8)}/>`; L.push(['volumetric pipet', 86, 78]);
-    g += `<path d="${pth(m, [['M', 94, 40], ['L', 94, 72], ['A', 2.2, 2.2, 0, 0, 0, 98.4, 72], ['L', 98.4, 40]])}" fill="${glass(S)}" ${st(S)}/>`; L.push(['test tube', 96.2, 78]);
+    g += beakerU(m, 2, 50, 12, 26, 0.45, lc, S).svg; L.push([CF.t('beaker'), 8, 78]);
+    g += erlen(m, 24, 76, 13, 22, 3.6, 0.35, lc, S).svg; L.push([CF.t('Erlenmeyer flask'), 24, 78]);
+    g += rect(m, 37, 20, 5, 54, glass(S), S) + `<rect x="${f(m.X(37))}" y="${f(m.Y(46))}" width="${f(5 * m.k)}" height="${f(28 * m.k)}" fill="${lc}"/>` + rect(m, 37, 20, 5, 54, 'none', S) + `<path d="${pth(m, [['M', 34, 74], ['L', 45, 74], ['L', 45, 76], ['L', 34, 76], ['Z']])}" fill="${glass(S)}" ${st(S)}/>`; for (let v = 24; v < 72; v += 3) g += `<path d="${pth(m, [['M', 37, v], ['L', 38.6, v]])}" ${st(S, 0.5)}/>`; L.push([CF.t('graduated cylinder'), 39.5, 78]);
+    g += `<path d="${pth(m, [['M', 54, 20], ['L', 54, 54], ['A', 8, 8, 0, 1, 0, 58, 54], ['L', 58, 20]])}" fill="${glass(S)}" ${st(S)}/><path d="${pth(m, [['M', 48.32, 64], ['A', 8, 8, 0, 0, 0, 63.68, 64], ['Z']])}" fill="${lc}" ${st(S, 0.5)}/><path d="${pth(m, [['M', 53.4, 34], ['L', 58.6, 34]])}" ${st(S, 0.8)}/>`; L.push([CF.t('volumetric flask'), 56, 78]);
+    g += buret(m, 72, 6, 66, 2.8, 22, lc, S); L.push([CF.t('buret'), 72, 78]);
+    g += `<path d="${pth(m, [['M', 85, 6], ['L', 85, 30], ['Q', 82.5, 33, 82.5, 38], ['Q', 82.5, 43, 85, 46], ['L', 85.4, 72], ['L', 86.6, 72], ['L', 87, 46], ['Q', 89.5, 43, 89.5, 38], ['Q', 89.5, 33, 87, 30], ['L', 87, 6], ['Z']])}" fill="${glass(S)}" ${st(S)}/><path d="${pth(m, [['M', 84.6, 18], ['L', 87.4, 18]])}" ${st(S, 0.8)}/>`; L.push([CF.t('volumetric pipet'), 86, 78]);
+    g += `<path d="${pth(m, [['M', 94, 40], ['L', 94, 72], ['A', 2.2, 2.2, 0, 0, 0, 98.4, 72], ['L', 98.4, 40]])}" fill="${glass(S)}" ${st(S)}/>`; L.push([CF.t('test tube'), 96.2, 78]);
     return {svg: g, labels: L, bottom: true}; }
 };
-const NAMES = {titration: 'Titration', calorimeter: 'Coffee-cup calorimeter', filtration: 'Gravity filtration', distillation: 'Simple distillation', gasover: 'Collecting a gas over water', crucible: 'Heating a hydrate in a crucible', glassware: 'Common glassware'};
+const NAMES = {titration: CF.t('Titration'), calorimeter: CF.t('Coffee-cup calorimeter'), filtration: CF.t('Gravity filtration'), distillation: CF.t('Simple distillation'), gasover: CF.t('Collecting a gas over water'), crucible: CF.t('Heating a hydrate in a crucible'), glassware: CF.t('Common glassware')};
 function labRender(p, S, W, H, cm) {
   const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.4; const scene = SCENES[p.scene] ? p.scene : 'titration';
   const side = p.labels !== 'none' && p.scene !== 'glassware' ? W * 0.24 : 0; const bot = p.scene === 'glassware' && p.labels !== 'none' ? fs * 4.0 : fs * 0.4;
@@ -107,28 +107,35 @@ function labRender(p, S, W, H, cm) {
   const facts = [];
   if (p.labels !== 'none') { const labs = out.labels.map((l, i) => ({t: p.labels === 'letters' ? String.fromCharCode(65 + i) : l[0], sub: p.labels === 'names' && l[3] ? l[3] : '', full: l[0] + (l[3] ? ` (${l[3]})` : ''), ax: m.X(l[1]), ay: m.Y(l[2]), i}));
     labs.forEach(l => facts.push(`${p.labels === 'letters' ? l.t + ': ' : ''}${l.full}`));
-    if (out.bottom) labs.forEach((l, j) => { svg += text(l.ax, H - bot + fs * (j % 2 ? 2.7 : 1.3), l.t, {fs: Math.min(fs * 0.85, (W / 4) / (l.t.length * 0.5)), a: 'middle', id: 'l' + l.i}); });
+    if (out.bottom) labs.forEach((l, j) => {
+      let fz = Math.min(fs * 0.85, (W / 4) / (l.t.length * 0.5)), x = l.ax;
+      if (CF.t('test tube') !== 'test tube') {
+        const half = CF.tw(l.t, fz, false, S.font) / 2 + fs * 0.15;
+        x = Math.max(half, Math.min(W - half, x));
+      }
+      svg += text(x, H - bot + fs * (j % 2 ? 2.7 : 1.3), l.t, {fs: fz, a: 'middle', id: 'l' + l.i}); });
     else { const L = labs.filter(l => l.ax < W / 2).sort((a, b) => a.ay - b.ay), R = labs.filter(l => l.ax >= W / 2).sort((a, b) => a.ay - b.ay);
       [[L, side - fs * 0.4, 'end'], [R, W - side + fs * 0.4, 'start']].forEach(([arr, tx, an]) => { let last = -1e9; arr.forEach(l => { let y = Math.max(l.ay, last + fs * (1.35 + (l.prevSub ? 1.0 : 0))); y = Math.min(y, H - fs * 0.6); last = y; const id = 'l' + l.i; const o = CF.off[id] || [0, 0];
         const avail = side - fs * 0.8; const fz = Math.min(fs * 0.9, avail / (Math.max(l.t.length, l.sub.length * 0.85) * 0.5)); const tw = 0; const ex = an === 'end' ? tx + fs * 0.2 + o[0] : tx - fs * 0.2 + o[0];
         svg += `<line x1="${f(ex)}" y1="${f(y - fs * 0.3 + o[1])}" x2="${f(l.ax)}" y2="${f(l.ay)}" stroke="${S.mute}" stroke-width="${f(Math.max(0.6, S.lw * 0.6))}"/><circle cx="${f(l.ax)}" cy="${f(l.ay)}" r="${f(Math.max(1, S.lw))}" fill="${S.mute}"/>`;
         svg += text(tx, y, l.t, {fs: fz, a: an, rich: 'auto', id, b: p.labels === 'letters'}); if (l.sub) { svg += text(tx + o[0], y + o[1] + fs * 1.0, l.sub, {fs: fz * 0.88, a: an, rich: 'auto', c: S.mute}); } void tw; const nx = arr[arr.indexOf(l) + 1]; if (nx) nx.prevSub = !!l.sub; }); }); } }
-  if (scene === 'gasover') facts.push('P(total) = P(gas) + P(H2O); level the water inside and outside the cylinder before reading the volume');
-  if (scene === 'distillation') facts.push('Water enters the condenser at the lower end; the thermometer bulb sits at the side arm to read the vapor temperature');
-  if (scene === 'crucible') facts.push('Heat to constant mass; mass lost = water driven off');
+  if (scene === 'gasover') facts.push(CF.t('P(total) = P(gas) + P(H2O); level the water inside and outside the cylinder before reading the volume'));
+  if (scene === 'distillation') facts.push(CF.t('Water enters the condenser at the lower end; the thermometer bulb sits at the side arm to read the vapor temperature'));
+  if (scene === 'crucible') facts.push(CF.t('Heat to constant mass; mass lost = water driven off'));
   return {body: svg, facts: facts.length ? facts : [NAMES[scene]], key: facts.join(' | ')};
 }
 CF.register({
-  render: labRender, id: 'lab', label: 'Lab setups', group: 'Lab setups',
+  render: labRender, id: 'lab', label: CF.t('Lab setups'), group: 'Lab setups',
   defaults: {scene: 'titration', labels: 'names', titrant: '0.100 M NaOH', analyte: 'HCl + indicator', indicator: 'phth', stir: false, solution: 'solution', heat: 'burner', gas: 0.45, gasName: 'H2(g)', reaction: 'Mg + HCl', sample: 'hydrate', dehydrated: false, size: 1},
-  note: 'Labels sit at the sides with leader lines, and you can drag them. Letters instead of names make a "label the equipment" question, with the names in the answer key.',
-  controls: p => FS('Setup', ctl('fig', 'scene', 'Setup', 'sel', p, {opts: Object.entries(NAMES)}) + ctl('fig', 'labels', 'Labels', 'sel', p, {opts: [['names', 'Names'], ['letters', 'Letters (for a quiz)'], ['none', 'None']]}) + ctl('fig', 'size', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.4}))
-    + FS('Details', ctl('fig', 'titrant', 'Titrant (titration)', 'text', p) + ctl('fig', 'analyte', 'Flask contents (titration)', 'text', p) + ctl('fig', 'indicator', 'Flask color (titration)', 'sel', p, {opts: [['phth', 'Pink (phenolphthalein endpoint)'], ['mo', 'Orange (methyl orange)'], ['btb', 'Green (bromothymol blue)'], ['none', 'Colorless']]}) + ctl('fig', 'stir', 'Magnetic stirrer (titration)', 'chk', p)
-      + ctl('fig', 'solution', 'Solution label (calorimeter)', 'text', p) + ctl('fig', 'heat', 'Heat source (distillation)', 'sel', p, {opts: [['burner', 'Bunsen burner'], ['plate', 'Hot plate']]}) + ctl('fig', 'gas', 'Fraction of the cylinder filled with gas', 'num', p, {step: 0.05, min: 0, max: 0.95})
-      + ctl('fig', 'gasName', 'Gas name', 'text', p) + ctl('fig', 'reaction', 'Reaction in the flask (gas)', 'text', p) + ctl('fig', 'sample', 'Sample (crucible)', 'text', p) + ctl('fig', 'dehydrated', 'Sample already dehydrated (white)', 'chk', p)),
+  prose: {analyte: CF.t('HCl + indicator'), solution: CF.t('solution'), sample: CF.t('hydrate')},
+  note: CF.t('Labels sit at the sides with leader lines, and you can drag them. Letters instead of names make a "label the equipment" question, with the names in the answer key.'),
+  controls: p => FS(CF.t('Setup'), ctl('fig', 'scene', CF.t('Setup'), 'sel', p, {opts: Object.entries(NAMES)}) + ctl('fig', 'labels', CF.t('Labels'), 'sel', p, {opts: [['names', CF.t('Names')], ['letters', CF.t('Letters (for a quiz)')], ['none', CF.t('None')]]}) + ctl('fig', 'size', CF.t('Size (× auto)'), 'num', p, {step: 0.1, min: 0.4}))
+    + FS(CF.t('Details'), ctl('fig', 'titrant', CF.t('Titrant (titration)'), 'text', p) + ctl('fig', 'analyte', CF.t('Flask contents (titration)'), 'text', p) + ctl('fig', 'indicator', CF.t('Flask color (titration)'), 'sel', p, {opts: [['phth', CF.t('Pink (phenolphthalein endpoint)')], ['mo', CF.t('Orange (methyl orange)')], ['btb', CF.t('Green (bromothymol blue)')], ['none', CF.t('Colorless')]]}) + ctl('fig', 'stir', CF.t('Magnetic stirrer (titration)'), 'chk', p)
+      + ctl('fig', 'solution', CF.t('Solution label (calorimeter)'), 'text', p) + ctl('fig', 'heat', CF.t('Heat source (distillation)'), 'sel', p, {opts: [['burner', CF.t('Bunsen burner')], ['plate', CF.t('Hot plate')]]}) + ctl('fig', 'gas', CF.t('Fraction of the cylinder filled with gas'), 'num', p, {step: 0.05, min: 0, max: 0.95})
+      + ctl('fig', 'gasName', CF.t('Gas name'), 'text', p) + ctl('fig', 'reaction', CF.t('Reaction in the flask (gas)'), 'text', p) + ctl('fig', 'sample', CF.t('Sample (crucible)'), 'text', p) + ctl('fig', 'dehydrated', CF.t('Sample already dehydrated (white)'), 'chk', p)),
   numeric: ['gas'],
   varyDefaults: {vLetters: true},
-  varyControls: o => ctl('vt', 'vLetters', 'Letters on each form (labels shuffled)', 'chk', o),
+  varyControls: o => ctl('vt', 'vLetters', CF.t('Letters on each form (labels shuffled)'), 'chk', o),
   vary: (base, o, r, n) => Array.from({length: n}, () => ({...base, labels: o.vLetters ? 'letters' : base.labels})),
   fileName: p => 'lab-' + p.scene,
   test: {SCENES}

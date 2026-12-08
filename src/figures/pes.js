@@ -3,7 +3,7 @@
 'use strict';
 const {f, sup, text, frame, niceCeil, ctl, fs: FS, tw} = CF;
 const EL = ['', 'H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca', 'Sc'];
-const ELN = ['', 'hydrogen', 'helium', 'lithium', 'beryllium', 'boron', 'carbon', 'nitrogen', 'oxygen', 'fluorine', 'neon', 'sodium', 'magnesium', 'aluminum', 'silicon', 'phosphorus', 'sulfur', 'chlorine', 'argon', 'potassium', 'calcium', 'scandium'];
+const ELN = ['', CF.t('hydrogen'), CF.t('helium'), CF.t('lithium'), CF.t('beryllium'), CF.t('boron'), CF.t('carbon'), CF.t('nitrogen'), CF.t('oxygen'), CF.t('fluorine'), CF.t('neon'), CF.t('sodium'), CF.t('magnesium'), CF.t('aluminum'), CF.t('silicon'), CF.t('phosphorus'), CF.t('sulfur'), CF.t('chlorine'), CF.t('argon'), CF.t('potassium'), CF.t('calcium'), CF.t('scandium')];
 // Binding energies, MJ/mol, order 1s 2s 2p 3s 3p 4s 3d. Elements 1-20 match the Photoelectron Spectra sim.
 const BE = [[], [1.31], [2.37], [6.26, 0.52], [11.5, 0.90], [19.3, 1.36, 0.80], [28.6, 1.72, 1.09], [39.6, 2.45, 1.40], [52.6, 3.12, 1.31], [67.2, 3.88, 1.68], [84.0, 4.68, 2.08], [104, 6.84, 3.67, 0.50], [126, 9.07, 5.31, 0.74], [151, 12.1, 7.19, 1.09, 0.58], [178, 15.1, 10.3, 1.46, 0.79], [208, 18.7, 13.5, 1.95, 1.01], [239, 22.7, 16.5, 2.05, 1.00], [273, 26.8, 20.2, 2.44, 1.25], [309, 31.5, 24.1, 2.82, 1.52], [347, 37.1, 29.1, 3.93, 2.38, 0.42], [390, 42.7, 34.0, 4.65, 2.90, 0.59], [433, 48.5, 39.2, 5.44, 3.24, 0.63, 0.77]];
 const SHELLS = [['1s', 2], ['2s', 2], ['2p', 6], ['3s', 2], ['3p', 6], ['4s', 2], ['3d', 10]];
@@ -28,9 +28,9 @@ function render(p, S, W, H, cm) {
   if (log) { xt = []; for (let d = Math.floor(Math.log10(x0)); d <= Math.ceil(Math.log10(x1)); d++) for (const m of [1, 2, 3, 4, 5, 6, 7, 8, 9]) { const v = m * 10 ** d; if (v < x0 * 0.999 || v > x1 * 1.001) continue; xt.push({v, l: m === 1 ? String(+v.toPrecision(3)) : '', minor: m !== 1}); } }
   if (brk) { xt = []; segsDef.forEach((d, k) => { const nn = CF.nice(d.lo, d.hi, k === 0 ? 4 : 2); nn.t.filter(v => v >= d.lo - 1e-9 && v <= d.hi + 1e-9).forEach(v => xt.push({v: U(v), l: String(+v.toFixed(CF.decs(nn.step)))})); }); }
   const yt = []; for (let v = 0; v <= Math.floor(y1); v += (nmax > 6 ? 2 : 1)) yt.push({v, l: String(v)});
-  const nm = p.hideName ? 'element X' : `${ELN[Z]} (${EL[Z]})`;
+  const nm = p.hideName ? CF.t('element X') : `${ELN[Z]} (${EL[Z]})`;
   const fr = frame(S, W, H, {x0, x1, y0: 0, y1, log, rev: p.dir === 'left', xt, yt, noXl: !p.tickVals, noYl: !p.tickVals, yw: p.tickVals ? 4.2 : 2.6,
-    xl: cm.xl || `Binding energy (MJ/mol)${log ? ', log scale' : ''}`, yl: cm.yl || 'Relative number of electrons', title: CF.titleOf(cm, `Photoelectron spectrum of ${nm}`)});
+    xl: cm.xl || CF.t`Binding energy (MJ/mol)${log ? CF.t(', log scale') : ''}`, yl: cm.yl || CF.t('Relative number of electrons'), title: CF.titleOf(cm, CF.t`Photoelectron spectrum of ${nm}`)});
   const X = brk ? E => fr.X(U(E)) : fr.X, {Y} = fr; const fs = S.fs, sfs = fs * 0.88;
   const lx0 = Math.log10(log ? x0 : Math.max(emin / 4, 1e-3)), lx1 = Math.log10(x1);
   const segOf = E => segsDef.reduce((b0, d) => E >= d.lo - (d.hi - d.lo) * 0.2 ? d : b0, segsDef[0]);
@@ -60,18 +60,18 @@ function render(p, S, W, H, cm) {
     ann += text(x, bot - bh + sfs * 0.95, lines, {fs: sfs, a: 'middle', halo: true, id: 'pk' + q.sub});
   });
   const cfg = pk.map(q => q.sub + sup(q.n)).join(' ');
-  const facts = [`Element: ${ELN[Z]} (${EL[Z]}), Z = ${Z}`, `Electron configuration: ${cfg}`, ...pk.map(q => `${q.sub}: ${q.n} e⁻, binding energy ≈ ${q.E} MJ/mol`), `Peaks from left to right on the figure: ${(p.dir === 'left' ? [...pk].sort((a, b) => b.E - a.E) : [...pk].sort((a, b) => a.E - b.E)).map(q => q.sub).join(', ')}`];
+  const facts = [CF.t`Element: ${ELN[Z]} (${EL[Z]}), Z = ${Z}`, CF.t`Electron configuration: ${cfg}`, ...pk.map(q => CF.t`${q.sub}: ${q.n} e⁻, binding energy ≈ ${q.E} MJ/mol`), CF.t`Peaks from left to right on the figure: ${(p.dir === 'left' ? [...pk].sort((a, b) => b.E - a.E) : [...pk].sort((a, b) => a.E - b.E)).map(q => q.sub).join(', ')}`];
   return {body: fr.under + body + fr.over + brkMarks + ann, facts, key: `${ELN[Z]} (${EL[Z]}), ${cfg}`};
 }
 CF.register({
-  render, id: 'pes', label: 'PES spectrum', group: 'Graphs',
+  render, id: 'pes', label: CF.t('PES spectrum'), group: 'Graphs',
   defaults: {Z: 11, dir: 'left', scale: 'broken', w: 0.03, sub: true, cnt: true, ev: false, hideName: false, fill: true, tickVals: true},
-  note: 'Binding energies are approximate values from standard teaching tables; peak height is proportional to the number of electrons.',
-  controls: p => FS('Element', ctl('fig', 'Z', 'Element', 'sel', p, {opts: EL.slice(1).map((e, i) => [i + 1, `${i + 1}  ${e}, ${ELN[i + 1]}`])}) + ctl('fig', 'dir', 'Energy axis', 'sel', p, {opts: [['left', 'Increases to the left (AP style)'], ['right', 'Increases to the right']]}) + ctl('fig', 'scale', 'Energy scale', 'sel', p, {opts: [['log', 'Logarithmic'], ['broken', 'Linear with a break (AP style)'], ['linear', 'Linear']]}) + ctl('fig', 'w', 'Peak width', 'num', p, {step: 0.005, min: 0.005}))
-    + FS('Annotations', ctl('fig', 'sub', 'Label subshells', 'chk', p) + ctl('fig', 'cnt', 'Show electron counts', 'chk', p) + ctl('fig', 'ev', 'Show binding energies', 'chk', p) + ctl('fig', 'fill', 'Fill peaks', 'chk', p) + ctl('fig', 'tickVals', 'Numbers on axes', 'chk', p) + ctl('fig', 'hideName', 'Hide element identity', 'chk', p)),
+  note: CF.t('Binding energies are approximate values from standard teaching tables; peak height is proportional to the number of electrons.'),
+  controls: p => FS(CF.t('Element'), ctl('fig', 'Z', CF.t('Element'), 'sel', p, {opts: EL.slice(1).map((e, i) => [i + 1, `${i + 1}  ${e}, ${ELN[i + 1]}`])}) + ctl('fig', 'dir', CF.t('Energy axis'), 'sel', p, {opts: [['left', CF.t('Increases to the left (AP style)')], ['right', CF.t('Increases to the right')]]}) + ctl('fig', 'scale', CF.t('Energy scale'), 'sel', p, {opts: [['log', CF.t('Logarithmic')], ['broken', CF.t('Linear with a break (AP style)')], ['linear', CF.t('Linear')]]}) + ctl('fig', 'w', CF.t('Peak width'), 'num', p, {step: 0.005, min: 0.005}))
+    + FS(CF.t('Annotations'), ctl('fig', 'sub', CF.t('Label subshells'), 'chk', p) + ctl('fig', 'cnt', CF.t('Show electron counts'), 'chk', p) + ctl('fig', 'ev', CF.t('Show binding energies'), 'chk', p) + ctl('fig', 'fill', CF.t('Fill peaks'), 'chk', p) + ctl('fig', 'tickVals', CF.t('Numbers on axes'), 'chk', p) + ctl('fig', 'hideName', CF.t('Hide element identity'), 'chk', p)),
   numeric: ['Z'],
   varyDefaults: {zLo: 3, zHi: 20},
-  varyControls: o => ctl('vt', 'zLo', 'Elements from Z', 'num', o, {step: 1, min: 1}) + ctl('vt', 'zHi', 'to Z', 'num', o, {step: 1, min: 1}),
+  varyControls: o => ctl('vt', 'zLo', CF.t('Elements from Z'), 'num', o, {step: 1, min: 1}) + ctl('vt', 'zHi', CF.t('to Z'), 'num', o, {step: 1, min: 1}),
   vary: (base, o, r, n) => { const lo = Math.max(1, Math.min(o.zLo, o.zHi)), hi = Math.min(21, Math.max(o.zLo, o.zHi)); const zs = CF.shuffle(r, Array.from({length: hi - lo + 1}, (_, i) => lo + i)); const out = []; for (let i = 0; i < n; i++) out.push({...base, Z: zs[i % zs.length]}); return out; },
   fileName: p => 'pes-' + EL[p.Z],
   test: {peaksOf}

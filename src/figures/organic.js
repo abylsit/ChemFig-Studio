@@ -10,12 +10,12 @@ function parse(sm) { const atoms = [], bonds = []; let prev = -1, bo = 1; const 
     if (c === '(') { stack.push(prev); i++; continue; } if (c === ')') { prev = stack.pop(); i++; continue; }
     if (c === '-' || c === '=' || c === '#') { bo = c === '-' ? 1 : c === '=' ? 2 : 3; i++; continue; }
     if (/\d/.test(c)) { const d = c; if (ring[d]) { bonds.push([ring[d].a, prev, Math.max(ring[d].bo, bo)]); delete ring[d]; } else ring[d] = {a: prev, bo}; bo = 1; i++; continue; }
-    if (c === '[') { const j = s.indexOf(']', i); const t = s.slice(i + 1, j); const m = t.match(/^([A-Z][a-z]?|[cnos])(H(\d?))?([+-]+|[+-]\d)?$/); if (!m) throw new Error('Cannot read [' + t + ']');
+    if (c === '[') { const j = s.indexOf(']', i); const t = s.slice(i + 1, j); const m = t.match(/^([A-Z][a-z]?|[cnos])(H(\d?))?([+-]+|[+-]\d)?$/); if (!m) throw new Error(CF.t`Cannot read [${t}]`);
       let el = m[1], ar = false; if (/^[cnos]$/.test(el)) { ar = true; el = el.toUpperCase(); } const hx = m[2] ? (m[3] ? +m[3] : 1) : 0; let q = 0; if (m[4]) { q = /\d/.test(m[4]) ? (m[4][0] === '+' ? 1 : -1) * +m[4].slice(1) : (m[4][0] === '+' ? 1 : -1) * m[4].length; }
       add(el, {q, hx, ar}); i = j + 1; continue; }
     const two = s.slice(i, i + 2); if (two === 'Cl' || two === 'Br') { add(two); i += 2; continue; }
     if (/[BCNOSPFI]/.test(c)) { add(c); i++; continue; } if (/[cnos]/.test(c)) { add(c.toUpperCase(), {ar: true}); i++; continue; }
-    throw new Error('Cannot read "' + c + '" in ' + s); }
+    throw new Error(CF.t`Cannot read "${c}" in ${s}`); }
   // Kekulé structure for aromatic rings: pair up aromatic atoms with double bonds
   const arb = bonds.filter(b => atoms[b[0]].ar && atoms[b[1]].ar && b[2] === 1); const dbl = new Set();
   const nbrs = a => arb.filter(b => b[0] === a || b[1] === a); const tryMatch = () => { dbl.clear(); arb.forEach(b => { b[2] = 1; });
@@ -98,7 +98,7 @@ function condensed(G) { if (rings(G).length) return null; const isC = i => G.ato
     out += pre + core + post; });
   return out; }
 /* ---------- functional groups ---------- */
-const GROUPS = {acid: ['carboxylic acid', '#d0342c'], ester: ['ester', '#7b3fb5'], amide: ['amide', '#2a7f62'], aldehyde: ['aldehyde', '#d97a00'], ketone: ['ketone', '#b8860b'], alcohol: ['hydroxyl (alcohol)', '#1f5fbf'], phenol: ['hydroxyl (phenol)', '#1f5fbf'], ether: ['ether', '#8a5a2b'], amine: ['amine', '#0f8a9d'], alkene: ['alkene (C=C)', '#3a8f2a'], alkyne: ['alkyne (C≡C)', '#5a7f1a'], halide: ['halide', '#a03070'], arene: ['aromatic ring', '#555']};
+const GROUPS = {acid: [CF.t('carboxylic acid'), '#d0342c'], ester: [CF.t('ester'), '#7b3fb5'], amide: [CF.t('amide'), '#2a7f62'], aldehyde: [CF.t('aldehyde'), '#d97a00'], ketone: [CF.t('ketone'), '#b8860b'], alcohol: [CF.t('hydroxyl (alcohol)'), '#1f5fbf'], phenol: [CF.t('hydroxyl (phenol)'), '#1f5fbf'], ether: [CF.t('ether'), '#8a5a2b'], amine: [CF.t('amine'), '#0f8a9d'], alkene: [CF.t('alkene (C=C)'), '#3a8f2a'], alkyne: [CF.t('alkyne (C≡C)'), '#5a7f1a'], halide: [CF.t('halide'), '#a03070'], arene: [CF.t('aromatic ring'), '#555']};
 function groups(G) { const out = []; const el = i => G.atoms[i].el; const used = new Set();
   G.atoms.forEach((A, c) => { if (A.el !== 'C') return; const N = nb(G, c); const dO = N.find(x => x.o === 2 && el(x.j) === 'O'); if (!dO) return; const others = N.filter(x => x !== dO);
     const oh = others.find(x => el(x.j) === 'O' && G.atoms[x.j].h === 1), or = others.find(x => el(x.j) === 'O' && G.atoms[x.j].h === 0), nn = others.find(x => el(x.j) === 'N');
@@ -115,13 +115,13 @@ function groups(G) { const out = []; const el = i => G.atoms[i].el; const used =
   rings(G).forEach(r => { if (r.atoms.every(i => G.atoms[i].ar)) out.push({t: 'arene', atoms: r.atoms.slice(), ring: true}); });
   return out; }
 /* ---------- library ---------- */
-const LIB = {methane: ['C', 'methane'], ethane: ['CC', 'ethane'], propane: ['CCC', 'propane'], butane: ['CCCC', 'butane'], isobutane: ['CC(C)C', '2-methylpropane'], pentane: ['CCCCC', 'pentane'], hexane: ['CCCCCC', 'hexane'],
-  ethene: ['C=C', 'ethene (ethylene)'], propene: ['C=CC', 'propene'], ethyne: ['C#C', 'ethyne (acetylene)'], methanol: ['CO', 'methanol'], ethanol: ['CCO', 'ethanol'], propanol: ['CCCO', '1-propanol'], isopropanol: ['CC(O)C', '2-propanol'],
-  glycol: ['OCCO', 'ethylene glycol'], glycerol: ['OCC(O)CO', 'glycerol'], dme: ['COC', 'dimethyl ether'], diethylether: ['CCOCC', 'diethyl ether'], methanal: ['C=O', 'methanal (formaldehyde)'], ethanal: ['CC=O', 'ethanal (acetaldehyde)'],
-  propanone: ['CC(=O)C', 'propanone (acetone)'], butanone: ['CCC(=O)C', 'butanone'], formic: ['OC=O', 'methanoic acid (formic acid)'], acetic: ['CC(=O)O', 'ethanoic acid (acetic acid)'], propanoic: ['CCC(=O)O', 'propanoic acid'],
-  lactic: ['CC(O)C(=O)O', 'lactic acid'], methylacetate: ['CC(=O)OC', 'methyl ethanoate'], ethylacetate: ['CC(=O)OCC', 'ethyl ethanoate'], methylamine: ['CN', 'methylamine'], ethylamine: ['CCN', 'ethylamine'], dimethylamine: ['CNC', 'dimethylamine'], trimethylamine: ['CN(C)C', 'trimethylamine'],
-  acetamide: ['CC(=O)N', 'ethanamide (acetamide)'], urea: ['NC(=O)N', 'urea'], glycine: ['NCC(=O)O', 'glycine'], alanine: ['CC(N)C(=O)O', 'alanine'], chloromethane: ['CCl', 'chloromethane'], dichloromethane: ['ClCCl', 'dichloromethane'], chloroform: ['ClC(Cl)Cl', 'trichloromethane'],
-  benzene: ['c1ccccc1', 'benzene'], toluene: ['Cc1ccccc1', 'methylbenzene (toluene)'], phenol: ['Oc1ccccc1', 'phenol'], benzoic: ['OC(=O)c1ccccc1', 'benzoic acid'], cyclohexane: ['C1CCCCC1', 'cyclohexane'], aspirin: ['CC(=O)Oc1ccccc1C(=O)O', 'acetylsalicylic acid (aspirin)']};
+const LIB = {methane: ['C', CF.t('methane')], ethane: ['CC', CF.t('ethane')], propane: ['CCC', CF.t('propane')], butane: ['CCCC', CF.t('butane')], isobutane: ['CC(C)C', CF.t('2-methylpropane')], pentane: ['CCCCC', CF.t('pentane')], hexane: ['CCCCCC', CF.t('hexane')],
+  ethene: ['C=C', CF.t('ethene (ethylene)')], propene: ['C=CC', CF.t('propene')], ethyne: ['C#C', CF.t('ethyne (acetylene)')], methanol: ['CO', CF.t('methanol')], ethanol: ['CCO', CF.t('ethanol')], propanol: ['CCCO', CF.t('1-propanol')], isopropanol: ['CC(O)C', CF.t('2-propanol')],
+  glycol: ['OCCO', CF.t('ethylene glycol')], glycerol: ['OCC(O)CO', CF.t('glycerol')], dme: ['COC', CF.t('dimethyl ether')], diethylether: ['CCOCC', CF.t('diethyl ether')], methanal: ['C=O', CF.t('methanal (formaldehyde)')], ethanal: ['CC=O', CF.t('ethanal (acetaldehyde)')],
+  propanone: ['CC(=O)C', CF.t('propanone (acetone)')], butanone: ['CCC(=O)C', CF.t('butanone')], formic: ['OC=O', CF.t('methanoic acid (formic acid)')], acetic: ['CC(=O)O', CF.t('ethanoic acid (acetic acid)')], propanoic: ['CCC(=O)O', CF.t('propanoic acid')],
+  lactic: ['CC(O)C(=O)O', CF.t('lactic acid')], methylacetate: ['CC(=O)OC', CF.t('methyl ethanoate')], ethylacetate: ['CC(=O)OCC', CF.t('ethyl ethanoate')], methylamine: ['CN', CF.t('methylamine')], ethylamine: ['CCN', CF.t('ethylamine')], dimethylamine: ['CNC', CF.t('dimethylamine')], trimethylamine: ['CN(C)C', CF.t('trimethylamine')],
+  acetamide: ['CC(=O)N', CF.t('ethanamide (acetamide)')], urea: ['NC(=O)N', CF.t('urea')], glycine: ['NCC(=O)O', CF.t('glycine')], alanine: ['CC(N)C(=O)O', CF.t('alanine')], chloromethane: ['CCl', CF.t('chloromethane')], dichloromethane: ['ClCCl', CF.t('dichloromethane')], chloroform: ['ClC(Cl)Cl', CF.t('trichloromethane')],
+  benzene: ['c1ccccc1', CF.t('benzene')], toluene: ['Cc1ccccc1', CF.t('methylbenzene (toluene)')], phenol: ['Oc1ccccc1', CF.t('phenol')], benzoic: ['OC(=O)c1ccccc1', CF.t('benzoic acid')], cyclohexane: ['C1CCCCC1', CF.t('cyclohexane')], aspirin: ['CC(=O)Oc1ccccc1C(=O)O', CF.t('acetylsalicylic acid (aspirin)')]};
 const get = k => { k = String(k).trim(); if (LIB[k]) return {sm: LIB[k][0], name: LIB[k][1], key: k}; return {sm: k, name: '', key: k}; };
 /* ---------- drawing ---------- */
 function build(sm, mode) { const G = parse(sm); const grid = mode === 'structural' ? layoutGrid(G) : null; let pos = grid, R = rings(G);
@@ -187,22 +187,22 @@ function orgRender(p, S, W, H, cm) {
     else { const e = ext[i].e; const X0 = cx - ((e.x0 + e.x1) / 2) * U, Y0 = cy + ((e.y0 + e.y1) / 2) * U - (p.groups === 'label' ? U * 0.25 : 0); g = drawMol(c.B, c.md, X0, Y0, U, S, p, i); }
     svg += `<g data-lid="o${i}"${CF.off['o' + i] ? ` transform="translate(${f(CF.off['o' + i][0])} ${f(CF.off['o' + i][1])})"` : ''}>${g}</g>`;
     const formula = hill(c.B.G); const nm = c.m.name || formula; const capY = cy + ch / 2 + fs * 1.2;
-    if (p.form === 'three' && mols.length === 1) svg += text(cx, capY, {structural: 'Structural formula', condensed: 'Condensed formula', skeletal: 'Skeletal (line) formula'}[c.md], {fs: fs * 0.9, a: 'middle', c: S.mute, id: 'm' + i});
+    if (p.form === 'three' && mols.length === 1) svg += text(cx, capY, {structural: CF.t('Structural formula'), condensed: CF.t('Condensed formula'), skeletal: CF.t('Skeletal (line) formula')}[c.md], {fs: fs * 0.9, a: 'middle', c: S.mute, id: 'm' + i});
     if (p.names !== 'none' && (p.form !== 'three' || mols.length > 1 || i === 1)) { const yy = capY + (p.form === 'three' && mols.length === 1 ? fs * 1.3 : 0); const t = p.names === 'name' ? nm : p.names === 'formula' ? formula : p.names === 'both' ? nm : '';
       if (p.form === 'three' && mols.length > 1 && c.md !== 'condensed') return; const fz = Math.min(fs, cw * 0.95 / (String(t).length * 0.52)); svg += text(cx, yy, t, {fs: fz, a: 'middle', rich: p.names === 'formula' ? 'auto' : false, id: 'n' + i}); if (p.names === 'both') svg += text(cx, yy + fs * 1.25, formula, {fs: fs * 0.85, a: 'middle', rich: 'auto', c: S.mute, id: 'f' + i}); }
-    if (c.md === modes[0]) facts.push(`${c.m.name || c.m.sm}: ${formula}; condensed ${condensed(c.B.G) || '—'}; functional groups: ${groups(c.B.G).map(gr => GROUPS[gr.t][0]).join(', ') || 'none (hydrocarbon)'}`); });
+    if (c.md === modes[0]) facts.push(CF.t`${c.m.name || c.m.sm}: ${formula}; condensed ${condensed(c.B.G) || '—'}; functional groups: ${groups(c.B.G).map(gr => GROUPS[gr.t][0]).join(', ') || CF.t('none (hydrocarbon)')}`); });
   return {body: svg, facts, key: facts.join(' | ')};
 }
 CF.register({
-  render: orgRender, id: 'organic', label: 'Organic molecules', group: 'Molecules',
+  render: orgRender, id: 'organic', label: CF.t('Organic molecules'), group: 'Molecules',
   defaults: {mol: 'ethanol', list: '', form: 'structural', blankView: '', groups: 'label', only: '', lp: false, names: 'name', size: 1, atomScale: 1},
-  note: 'Pick a molecule, or type keys or SMILES separated by commas (for example "ethanol, CC(=O)OC, propanone"). SMILES: C N O for atoms, = and # for double and triple bonds, parentheses for branches, ring digits, lowercase c for benzene rings.',
-  controls: p => FS('Molecule', ctl('fig', 'mol', 'Molecule', 'sel', p, {opts: Object.entries(LIB).map(([k, v]) => [k, v[1]])}) + ctl('fig', 'list', 'Or several (keys or SMILES, comma separated)', 'text', p, {wide: true})
-      + ctl('fig', 'form', 'Formula style', 'sel', p, {opts: [['structural', 'Structural (every atom and bond)'], ['condensed', 'Condensed (CH3CH2OH)'], ['skeletal', 'Skeletal (line-angle)'], ['three', 'All three side by side']]}) + (p.form === 'three' ? ctl('fig', 'blankView', 'Leave one view blank (students draw it)', 'sel', p, {opts: [['', 'None'], ['structural', 'Structural'], ['condensed', 'Condensed'], ['skeletal', 'Skeletal']]}) : ''))
-    + FS('Functional groups', ctl('fig', 'groups', 'Functional groups', 'sel', p, {opts: [['label', 'Highlight and name'], ['box', 'Highlight only (for a quiz)'], ['none', 'None']]}) + ctl('fig', 'only', 'Only this group', 'sel', p, {opts: [['', 'All groups'], ...Object.entries(GROUPS).map(([k, v]) => [k, v[0]])]}))
-    + FS('Labels', ctl('fig', 'lp', 'Lone pairs on O, N and halogens (structural)', 'chk', p) + ctl('fig', 'names', 'Under each molecule', 'sel', p, {opts: [['name', 'Name'], ['formula', 'Molecular formula'], ['both', 'Name and formula'], ['none', 'Nothing (for a quiz)']]}) + ctl('fig', 'size', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
+  note: CF.t('Pick a molecule, or type keys or SMILES separated by commas (for example "ethanol, CC(=O)OC, propanone"). SMILES: C N O for atoms, = and # for double and triple bonds, parentheses for branches, ring digits, lowercase c for benzene rings.'),
+  controls: p => FS(CF.t('Molecule'), ctl('fig', 'mol', CF.t('Molecule'), 'sel', p, {opts: Object.entries(LIB).map(([k, v]) => [k, v[1]])}) + ctl('fig', 'list', CF.t('Or several (keys or SMILES, comma separated)'), 'text', p, {wide: true})
+      + ctl('fig', 'form', CF.t('Formula style'), 'sel', p, {opts: [['structural', CF.t('Structural (every atom and bond)')], ['condensed', CF.t('Condensed (CH3CH2OH)')], ['skeletal', CF.t('Skeletal (line-angle)')], ['three', CF.t('All three side by side')]]}) + (p.form === 'three' ? ctl('fig', 'blankView', CF.t('Leave one view blank (students draw it)'), 'sel', p, {opts: [['', CF.t('None')], ['structural', CF.t('Structural')], ['condensed', CF.t('Condensed')], ['skeletal', CF.t('Skeletal')]]}) : ''))
+    + FS(CF.t('Functional groups'), ctl('fig', 'groups', CF.t('Functional groups'), 'sel', p, {opts: [['label', CF.t('Highlight and name')], ['box', CF.t('Highlight only (for a quiz)')], ['none', CF.t('None')]]}) + ctl('fig', 'only', CF.t('Only this group'), 'sel', p, {opts: [['', CF.t('All groups')], ...Object.entries(GROUPS).map(([k, v]) => [k, v[0]])]}))
+    + FS(CF.t('Labels'), ctl('fig', 'lp', CF.t('Lone pairs on O, N and halogens (structural)'), 'chk', p) + ctl('fig', 'names', CF.t('Under each molecule'), 'sel', p, {opts: [['name', CF.t('Name')], ['formula', CF.t('Molecular formula')], ['both', CF.t('Name and formula')], ['none', CF.t('Nothing (for a quiz)')]]}) + ctl('fig', 'size', CF.t('Size (× auto)'), 'num', p, {step: 0.1, min: 0.3})),
   varyDefaults: {vMol: true},
-  varyControls: o => ctl('vt', 'vMol', 'Different molecule on each form', 'chk', o),
+  varyControls: o => ctl('vt', 'vMol', CF.t('Different molecule on each form'), 'chk', o),
   vary: (base, o, r, n) => { const pool = CF.shuffle(r, ['ethanol', 'propanone', 'acetic', 'methylacetate', 'ethylamine', 'acetamide', 'ethanal', 'dme', 'propene', 'isopropanol', 'glycine', 'chloromethane', 'propanoic', 'ethylacetate']); return Array.from({length: n}, (_, i) => o.vMol ? {...base, mol: pool[i % pool.length], list: ''} : {...base}); },
   fileName: p => 'organic-' + (p.list ? 'set' : p.mol),
   redrawOn: ['form'],

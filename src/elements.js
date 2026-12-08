@@ -5,14 +5,14 @@ const E = CF.E = {};
 E.SYM = ['', 'H', 'He', 'Li', 'Be', 'B', 'C', 'N', 'O', 'F', 'Ne', 'Na', 'Mg', 'Al', 'Si', 'P', 'S', 'Cl', 'Ar', 'K', 'Ca', 'Sc', 'Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu', 'Zn', 'Ga', 'Ge', 'As', 'Se', 'Br', 'Kr',
   'Rb', 'Sr', 'Y', 'Zr', 'Nb', 'Mo', 'Tc', 'Ru', 'Rh', 'Pd', 'Ag', 'Cd', 'In', 'Sn', 'Sb', 'Te', 'I', 'Xe', 'Cs', 'Ba', 'La', 'Ce', 'Pr', 'Nd', 'Pm', 'Sm', 'Eu', 'Gd', 'Tb', 'Dy', 'Ho', 'Er', 'Tm', 'Yb', 'Lu',
   'Hf', 'Ta', 'W', 'Re', 'Os', 'Ir', 'Pt', 'Au', 'Hg', 'Tl', 'Pb', 'Bi', 'Po', 'At', 'Rn', 'Fr', 'Ra', 'Ac', 'Th', 'Pa', 'U', 'Np', 'Pu', 'Am'];
-E.NAME = ['', 'hydrogen', 'helium', 'lithium', 'beryllium', 'boron', 'carbon', 'nitrogen', 'oxygen', 'fluorine', 'neon', 'sodium', 'magnesium', 'aluminum', 'silicon', 'phosphorus', 'sulfur', 'chlorine', 'argon',
-  'potassium', 'calcium', 'scandium', 'titanium', 'vanadium', 'chromium', 'manganese', 'iron', 'cobalt', 'nickel', 'copper', 'zinc', 'gallium', 'germanium', 'arsenic', 'selenium', 'bromine', 'krypton',
-  'rubidium', 'strontium', 'yttrium', 'zirconium', 'niobium', 'molybdenum', 'technetium', 'ruthenium', 'rhodium', 'palladium', 'silver', 'cadmium', 'indium', 'tin', 'antimony', 'tellurium', 'iodine', 'xenon', 'cesium', 'barium'];
+E.NAME = ['', CF.t('hydrogen'), CF.t('helium'), CF.t('lithium'), CF.t('beryllium'), CF.t('boron'), CF.t('carbon'), CF.t('nitrogen'), CF.t('oxygen'), CF.t('fluorine'), CF.t('neon'), CF.t('sodium'), CF.t('magnesium'), CF.t('aluminum'), CF.t('silicon'), CF.t('phosphorus'), CF.t('sulfur'), CF.t('chlorine'), CF.t('argon'),
+  CF.t('potassium'), CF.t('calcium'), CF.t('scandium'), CF.t('titanium'), CF.t('vanadium'), CF.t('chromium'), CF.t('manganese'), CF.t('iron'), CF.t('cobalt'), CF.t('nickel'), CF.t('copper'), CF.t('zinc'), CF.t('gallium'), CF.t('germanium'), CF.t('arsenic'), CF.t('selenium'), CF.t('bromine'), CF.t('krypton'),
+  CF.t('rubidium'), CF.t('strontium'), CF.t('yttrium'), CF.t('zirconium'), CF.t('niobium'), CF.t('molybdenum'), CF.t('technetium'), CF.t('ruthenium'), CF.t('rhodium'), CF.t('palladium'), CF.t('silver'), CF.t('cadmium'), CF.t('indium'), CF.t('tin'), CF.t('antimony'), CF.t('tellurium'), CF.t('iodine'), CF.t('xenon'), CF.t('cesium'), CF.t('barium')];
 // mass number of the most abundant (or longest-lived) isotope
 const MA = {1: 1, 2: 4, 3: 7, 4: 9, 5: 11, 6: 12, 7: 14, 8: 16, 9: 19, 10: 20, 11: 23, 12: 24, 13: 27, 14: 28, 15: 31, 16: 32, 17: 35, 18: 40, 19: 39, 20: 40, 21: 45, 22: 48, 23: 51, 24: 52, 25: 55, 26: 56, 27: 59, 28: 58, 29: 63, 30: 64,
   31: 69, 32: 74, 33: 75, 34: 80, 35: 79, 36: 84, 37: 85, 38: 88, 39: 89, 40: 90, 41: 93, 42: 98, 43: 98, 44: 102, 45: 103, 46: 106, 47: 107, 48: 114, 49: 115, 50: 120, 51: 121, 52: 130, 53: 127, 54: 132, 55: 133, 56: 138,
   74: 184, 78: 195, 79: 197, 80: 202, 82: 208, 83: 209, 84: 209, 86: 222, 88: 226, 90: 232, 92: 238, 94: 244, 95: 243};
-Object.assign(E.NAME, {74: 'tungsten', 78: 'platinum', 79: 'gold', 80: 'mercury', 82: 'lead', 83: 'bismuth', 84: 'polonium', 86: 'radon', 88: 'radium', 90: 'thorium', 92: 'uranium', 94: 'plutonium', 95: 'americium'});
+Object.assign(E.NAME, {74: CF.t('tungsten'), 78: CF.t('platinum'), 79: CF.t('gold'), 80: CF.t('mercury'), 82: CF.t('lead'), 83: CF.t('bismuth'), 84: CF.t('polonium'), 86: CF.t('radon'), 88: CF.t('radium'), 90: CF.t('thorium'), 92: CF.t('uranium'), 94: CF.t('plutonium'), 95: CF.t('americium')});
 E.massNum = Z => MA[Z] || null;
 E.zOf = s => E.SYM.indexOf(String(s).trim());
 // subshells in filling (Madelung) order

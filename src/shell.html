@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,42 +10,50 @@
 </style>
 </head>
 <body>
-<noscript>ChemFig Studio needs JavaScript turned on in your browser.</noscript>
+<noscript>ChemFig Studio: включите JavaScript в браузере.</noscript>
 <header>
-  <div class="brand"><h1>ChemFig <b>Studio</b></h1><span class="sub">Publication-quality chemistry figures, computed from real chemistry, with test versions</span></div>
+  <div class="brand"><h1>ChemFig <b>Studio</b></h1><span class="sub" data-t>Publication-quality chemistry figures, computed from real chemistry, with test versions</span></div>
+  <div class="langs" role="group" data-t-aria-label aria-label="Language">
+    <button class="btn" type="button" data-lang="ru" lang="ru">РУС</button>
+    <button class="btn" type="button" data-lang="kk" lang="kk">ҚАЗ</button>
+    <button class="btn" type="button" data-lang="en" lang="en">ENG</button>
+  </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
 </header>
-<nav class="chips" id="chips" aria-label="Figure type"></nav>
+<nav class="chips" id="chips" data-t-aria-label aria-label="Figure type"></nav>
 <main class="work">
-  <aside id="ctl" aria-label="Figure controls"></aside>
+  <aside id="ctl" data-t-aria-label aria-label="Figure controls"></aside>
   <section class="stage">
     <div class="paperwrap"><div class="paper" id="paper"></div></div>
     <div class="bar">
       <div class="grp">
-        <button class="btn pri" id="dlSvg">Save SVG</button>
-        <button class="btn pri" id="dlPng">Save PNG</button>
-        <select id="dpi" aria-label="PNG resolution"><option value="150">150 dpi</option><option value="300" selected>300 dpi</option><option value="600">600 dpi</option></select>
-        <button class="btn" id="cpImg">Copy image</button>
-        <button class="btn" id="cpSvg">Copy SVG code</button>
+        <button class="btn pri" id="dlSvg" data-t>Save SVG</button>
+        <button class="btn pri" id="dlPng" data-t>Save PNG</button>
+        <select id="dpi" data-t-aria-label aria-label="PNG resolution"><option value="150" data-t>150 dpi</option><option value="300" selected data-t>300 dpi</option><option value="600" data-t>600 dpi</option></select>
+        <button class="btn" id="cpImg" data-t>Copy image</button>
+        <button class="btn" id="cpSvg" data-t>Copy SVG code</button>
       </div>
       <span class="sp"></span>
       <div class="grp">
-        <button class="btn" id="saveFig" title="Save this figure so you can reopen and edit it later">Save figure file</button>
-        <button class="btn" id="openFig">Open figure file</button>
+        <button class="btn" id="saveFig" data-t data-t-title title="Save this figure so you can reopen and edit it later">Save figure file</button>
+        <button class="btn" id="openFig" data-t>Open figure file</button>
         <input type="file" id="openFile" accept=".chemfig,.json,application/json">
-        <button class="btn" id="resetLabels" title="Put dragged labels back where they started">Reset labels</button>
-        <button class="btn" id="reset">Reset figure</button>
+        <button class="btn" id="resetLabels" data-t data-t-title title="Put dragged labels back where they started">Reset labels</button>
+        <button class="btn" id="reset" data-t>Reset figure</button>
       </div>
     </div>
-    <p class="note">Tip: drag any label on the figure to move it.</p>
-    <div class="facts"><h2>Computed values (answer key)</h2><ul id="facts"></ul><p class="note" id="fnote"></p></div>
+    <p class="note" data-t>Tip: drag any label on the figure to move it.</p>
+    <div class="facts"><h2 data-t>Computed values (answer key)</h2><ul id="facts"></ul><p class="note" id="fnote"></p></div>
   </section>
 </main>
 <section class="vers">
   <div class="vhead" id="vhead"></div>
   <div class="vgrid" id="vgrid"></div>
 </section>
-<footer>ChemFig Studio @VERSION@, by Andrew Irvine. PolyForm Noncommercial 1.0.0. Figures are computed models: check values before high-stakes use. Works offline, and nothing is sent anywhere. Equations typeset with MathJax (Apache License 2.0).</footer>
+<!-- Required Notice: Copyright 2026 Andrew Irvine (https://github.com/redoxkiln) -->
+<footer>ChemFig Studio @VERSION@<span data-t>, by Andrew Irvine.</span> <a href="https://polyformproject.org/licenses/noncommercial/1.0.0" data-t>PolyForm Noncommercial 1.0.0</a>. <span data-t>Figures are computed models: check values before high-stakes use. Works offline, and nothing is sent anywhere. Equations typeset with MathJax (Apache License 2.0).</span>
+  <br><span data-t>Modified version, translated into Russian and Kazakh.</span> <a href="https://github.com/redoxkiln/ChemFig-Studio" data-t>Original project</a>
+</footer>
 <div id="toast" role="status"></div>
 <script>
 @JS@

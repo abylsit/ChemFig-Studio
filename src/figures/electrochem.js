@@ -53,19 +53,19 @@ function galvanic(p, S, W, H, cm) {
   const Rr = sbw * 1.2, yT = sTop - sbw; const tp = `M${f(sl)},${f(sBot)} V${f(yT + Rr)} A${f(Rr)},${f(Rr)} 0 0 1 ${f(sl + Rr)},${f(yT)} H${f(sr - Rr)} A${f(Rr)},${f(Rr)} 0 0 1 ${f(sr)},${f(yT + Rr)} V${f(sBot)}`;
   g += `<path d="${tp}" fill="none" stroke="#000" stroke-width="${f(sbw + lw * 2)}"/><path d="${tp}" fill="none" stroke="${sbFill}" stroke-width="${f(sbw)}"/>`;
   [sl, sr].forEach(xx => { g += `<rect x="${f(xx - sbw / 2)}" y="${f(sBot - sbw * 0.5)}" width="${f(sbw)}" height="${f(sbw * 0.5)}" fill="${S.mode === 'color' ? '#e8e2c8' : '#ddd'}" stroke="#000" stroke-width="${f(lw * 0.6)}"/>`; });
-  if (p.bridgeLabel) g += text(W / 2, sTop - sbw * 1.6 - fs * 0.4, p.salt === 'none' ? 'salt bridge' : `salt bridge, ${p.salt}(aq)`, {fs: fs * 0.85, a: 'middle', rich: 'auto', halo: true, id: 'sb'});
+  if (p.bridgeLabel) g += text(W / 2, sTop - sbw * 1.6 - fs * 0.4, p.salt === 'none' ? CF.t('salt bridge') : CF.t`salt bridge, ${p.salt}(aq)`, {fs: fs * 0.85, a: 'middle', rich: 'auto', halo: true, id: 'sb'});
   // ion migration in the bridge: anions toward the anode, cations toward the cathode
   if (p.ionFlow && p.salt !== 'none') { const [cat, ani] = {KNO3: ['K^{+}', 'NO_3^{−}'], NaNO3: ['Na^{+}', 'NO_3^{−}'], KCl: ['K^{+}', 'Cl^{−}'], Na2SO4: ['Na^{+}', 'SO_4^{2−}']}[p.salt] || ['K^{+}', 'NO_3^{−}']; const toA = anodeLeft ? -1 : 1; const len = Math.min(fs * 4, (sr - sl) * 0.3);
     const y1 = sTop + fs * 1.6, y2 = y1 + fs * 2.0; const cA = S.mode === 'color' ? '#c0262d' : '#000', cC = S.mode === 'color' ? '#1f5fbf' : '#000';
-    g += CF.arrow(W / 2 - toA * len / 2, y1, W / 2 + toA * len / 2, y1, {w: S.lw, hl: fs * 0.5, c: cA}) + text(W / 2, y1 - fs * 0.4, ani + ' to anode', {fs: fs * 0.75, a: 'middle', rich: true, halo: true});
-    g += CF.arrow(W / 2 + toA * len / 2, y2, W / 2 - toA * len / 2, y2, {w: S.lw, hl: fs * 0.5, c: cC}) + text(W / 2, y2 - fs * 0.4, cat + ' to cathode', {fs: fs * 0.75, a: 'middle', rich: true, halo: true}); }
+    g += CF.arrow(W / 2 - toA * len / 2, y1, W / 2 + toA * len / 2, y1, {w: S.lw, hl: fs * 0.5, c: cA}) + text(W / 2, y1 - fs * 0.4, ani + CF.t(' to anode'), {fs: fs * 0.75, a: 'middle', rich: true, halo: true});
+    g += CF.arrow(W / 2 + toA * len / 2, y2, W / 2 - toA * len / 2, y2, {w: S.lw, hl: fs * 0.5, c: cC}) + text(W / 2, y2 - fs * 0.4, cat + CF.t(' to cathode'), {fs: fs * 0.75, a: 'middle', rich: true, halo: true}); }
   // electrodes and wire to the meter
   [A, Bc].forEach(s => { const el = HALF[s.k][4]; g += electrode(s.ex, s.etop, s.exw, s.ebot, el, S); if (isGas(s.k) && s.k === 'h') { g += bubbles(s.ex + s.exw * 0.9, s.etop + bh * 0.6, s.ebot, s.exw, s.exw * 0.18, S); }
     if (p.electrodeLabels) { const left = s.x < W / 2; g += text(s.ex + (left ? -1 : 1) * (s.exw * 0.5 + fs * 0.3), s.etop + fs * 0.9, `${el}(s)`, {fs: fs * 0.95, a: left ? 'end' : 'start', b: true, id: 'el' + s.k}); } });
   const wireY = meterY; const mx = W / 2; const wire = `M${f(A.ex)},${f(A.etop)} V${f(wireY)} H${f(mx - meterR)} M${f(mx + meterR)},${f(wireY)} H${f(Bc.ex)} V${f(Bc.etop)}`;
   g += `<path d="${wire}" fill="none" stroke="#000" stroke-width="${f(lw)}"/>`;
   const meter = p.meter === 'bulb' ? `<circle cx="${f(mx)}" cy="${f(wireY)}" r="${f(meterR)}" fill="${S.mode === 'color' ? '#fff8d0' : '#fff'}" stroke="#000" stroke-width="${f(lw)}"/><path d="M${f(mx - meterR * 0.5)},${f(wireY + meterR * 0.3)} q${f(meterR * 0.25)},${f(-meterR)} ${f(meterR * 0.5)},0 t${f(meterR * 0.5)},0" fill="none" stroke="#000" stroke-width="${f(lw * 0.8)}"/>`
-    : `<circle cx="${f(mx)}" cy="${f(wireY)}" r="${f(meterR)}" fill="#fff" stroke="#000" stroke-width="${f(lw)}"/>` + text(mx, wireY + fs * 0.35, p.meter === 'reading' ? `${c.E.toFixed(2)} V` : 'V', {fs: p.meter === 'reading' ? fs * 0.8 : fs * 1.1, a: 'middle', b: true});
+    : `<circle cx="${f(mx)}" cy="${f(wireY)}" r="${f(meterR)}" fill="#fff" stroke="#000" stroke-width="${f(lw)}"/>` + text(mx, wireY + fs * 0.35, p.meter === 'reading' ? CF.t`${c.E.toFixed(2)} V` : CF.t('V'), {fs: p.meter === 'reading' ? fs * 0.8 : fs * 1.1, a: 'middle', b: true});
   g += meter;
   // electron flow along the wire
   if (p.eFlow) { const dir = anodeLeft ? 1 : -1; const y = wireY - fs * 0.9; const x1 = mx - meterR - bw * 0.85, x2 = mx + meterR + bw * 0.85; const ec = S.mode === 'color' ? '#1f4fa3' : '#000';
@@ -73,11 +73,11 @@ function galvanic(p, S, W, H, cm) {
   // anode and cathode labels, solutions, half reactions
   [A, Bc].forEach((s, i) => { const isAn = s.k === an; const cx = s.x + bw / 2; let ty = by + bh + fs * 1.25;
     if (p.solLabels) { g += text(cx, ty, `${p.showConc ? s.conc + ' M ' : ''}${saltOf(s.k, p.anion)}(aq)`, {fs: fs * 0.9, a: 'middle', rich: 'auto', id: 's' + i}); ty += fs * 1.4; }
-    if (p.roles !== 'none') { const t = p.roles === 'blank' ? 'Anode or cathode: ______' : `${isAn ? 'Anode' : 'Cathode'}${p.signs ? (isAn ? ' (−)' : ' (+)') : ''}${p.roles === 'full' ? (isAn ? ', oxidation' : ', reduction') : ''}`; g += text(cx, ty, t, {fs: fs * 0.9, a: 'middle', b: true, id: 'r' + i}); ty += fs * 1.4; }
+    if (p.roles !== 'none') { const t = p.roles === 'blank' ? CF.t('Anode or cathode: ______') : `${isAn ? CF.t('Anode') : CF.t('Cathode')}${p.signs ? (isAn ? ' (−)' : ' (+)') : ''}${p.roles === 'full' ? (isAn ? CF.t(', oxidation') : CF.t(', reduction')) : ''}`; g += text(cx, ty, t, {fs: fs * 0.9, a: 'middle', b: true, id: 'r' + i}); ty += fs * 1.4; }
     if (p.halfEqs) g += text(cx, ty, halfEq(s.k, isAn ? 'ox' : 'red'), {fs: Math.min(fs * 0.85, bw * 1.5 / 22), a: 'middle', rich: 'auto', id: 'h' + i});
     g += s.B.front; });
   const notation = `${HALF[an][4] === 'Pt' ? 'Pt(s) | ' + (an === 'h' ? 'H2(g) | H+(aq)' : HALF[an][1].replace(/[\^{}]/g, '') + '(aq), ' + HALF[an][0] + '(g)') : HALF[an][0] + '(s) | ' + HALF[an][1].replace(/[\^{}]/g, '') + '(aq)'} || ${HALF[ca][4] === 'Pt' ? (ca === 'h' ? 'H+(aq) | H2(g)' : HALF[ca][0] + ', ' + HALF[ca][1].replace(/[\^{}]/g, '') + '(aq)') + ' | Pt(s)' : HALF[ca][1].replace(/[\^{}]/g, '') + '(aq) | ' + HALF[ca][0] + '(s)'}`;
-  const facts = [`Anode: ${HALF[an][0]} (oxidation, E° = ${HALF[an][3].toFixed(2)} V); cathode: ${HALF[ca][0]} (reduction, E° = ${HALF[ca][3].toFixed(2)} V)`, `E°cell = ${c.Ec.toFixed(2)} V; n = ${c.n}; ΔG° = ${c.dG.toFixed(0)} kJ/mol; K = ${sci(c.K).replace(/[\^{}]/g, '')}`, `With the concentrations shown, Ecell = ${c.E.toFixed(3)} V (Nernst)`, `Cell notation: ${notation}`, 'Electrons flow through the wire from anode to cathode; in the salt bridge anions move toward the anode and cations toward the cathode'];
+  const facts = [CF.t`Anode: ${HALF[an][0]} (oxidation, E° = ${HALF[an][3].toFixed(2)} V); cathode: ${HALF[ca][0]} (reduction, E° = ${HALF[ca][3].toFixed(2)} V)`, CF.t`E°cell = ${c.Ec.toFixed(2)} V; n = ${c.n}; ΔG° = ${c.dG.toFixed(0)} kJ/mol; K = ${sci(c.K).replace(/[\^{}]/g, '')}`, CF.t`With the concentrations shown, Ecell = ${c.E.toFixed(3)} V (Nernst)`, CF.t`Cell notation: ${notation}`, CF.t('Electrons flow through the wire from anode to cathode; in the salt bridge anions move toward the anode and cations toward the cathode')];
   return {body: g, facts, key: facts.join('. ')};
 }
 /* ---------- electrolytic ---------- */
@@ -93,7 +93,7 @@ const ELY = {
   water: {sol: 'Na2SO4(aq)', cat: ['H_2(g)', '2H_2O(l) + 2e^{−} → H_2(g) + 2OH^{−}(aq)'], an: ['O_2(g)', '2H_2O(l) → O_2(g) + 4H^{+}(aq) + 4e^{−}'], gasC: true, gasA: true, Emin: 1.23, color: '#f0f4fa'},
   plate_cu: {sol: 'CuSO4(aq)', plate: true, cat: ['Cu(s) on the object', 'Cu^{2+}(aq) + 2e^{−} → Cu(s)'], an: ['Cu^{2+}(aq)', 'Cu(s) → Cu^{2+}(aq) + 2e^{−}'], Emin: 0, metal: 'Cu', mm: 63.55, n: 2, color: '#8fc3ef', anEl: 'Cu'},
   plate_ag: {sol: 'AgNO3(aq)', plate: true, cat: ['Ag(s) on the object', 'Ag^{+}(aq) + e^{−} → Ag(s)'], an: ['Ag^{+}(aq)', 'Ag(s) → Ag^{+}(aq) + e^{−}'], Emin: 0, metal: 'Ag', mm: 107.87, n: 1, color: '#f0f4fa', anEl: 'Ag'}};
-const ELY_NAMES = {nacl_l: 'Molten NaCl', mgcl2_l: 'Molten MgCl₂', kbr_l: 'Molten KBr', ki_aq: 'Aqueous KI', nacl_aq: 'Aqueous NaCl (brine)', cuso4_aq: 'Aqueous CuSO₄ (inert electrodes)', cucl2_aq: 'Aqueous CuCl₂', agno3_aq: 'Aqueous AgNO₃', water: 'Water with Na₂SO₄', plate_cu: 'Copper plating', plate_ag: 'Silver plating'};
+const ELY_NAMES = {nacl_l: CF.t('Molten NaCl'), mgcl2_l: CF.t('Molten MgCl₂'), kbr_l: CF.t('Molten KBr'), ki_aq: CF.t('Aqueous KI'), nacl_aq: CF.t('Aqueous NaCl (brine)'), cuso4_aq: CF.t('Aqueous CuSO₄ (inert electrodes)'), cucl2_aq: CF.t('Aqueous CuCl₂'), agno3_aq: CF.t('Aqueous AgNO₃'), water: CF.t('Water with Na₂SO₄'), plate_cu: CF.t('Copper plating'), plate_ag: CF.t('Silver plating')};
 function electrolytic(p, S, W, H, cm) {
   const E = ELY[p.ely] || ELY.nacl_l; const fs = S.fs; const lw = Math.max(1, S.lw * 1.2); const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.6; const eqH = p.halfEqs ? fs * 2.6 : 0;
   const bw = Math.min(W * 0.46, (H - top) * 0.9), bh = (H - top - eqH) * 0.5, bx = (W - bw) / 2, by = H - eqH - bh - fs * 2.0;
@@ -114,43 +114,43 @@ function electrolytic(p, S, W, H, cm) {
   g += `<line x1="${f(px - pw / 2)}" y1="${f(py)}" x2="${f(Math.min(L1, S1))}" y2="${f(py)}" stroke="#000" stroke-width="${f(lw)}"/><line x1="${f(Math.max(L1, S1))}" y1="${f(py)}" x2="${f(px + pw / 2)}" y2="${f(py)}" stroke="#000" stroke-width="${f(lw)}"/>`;
   g += `<line x1="${f(L1)}" y1="${f(py - long / 2)}" x2="${f(L1)}" y2="${f(py + long / 2)}" stroke="#000" stroke-width="${f(lw)}"/><line x1="${f(S1)}" y1="${f(py - short / 2)}" x2="${f(S1)}" y2="${f(py + short / 2)}" stroke="#000" stroke-width="${f(lw * 2.2)}"/>`;
   g += text(L1 + (plusLeft ? -1 : 1) * fs * 0.6, py - fs * 0.8, '+', {fs, a: 'middle', b: true}) + text(S1 + (plusLeft ? 1 : -1) * fs * 0.6, py - fs * 0.8, '−', {fs, a: 'middle', b: true});
-  if (p.supplyLabel) g += text(px, py + fs * 1.9, p.Emin && E.Emin ? `power supply (> ${E.Emin.toFixed(2)} V)` : 'power supply', {fs: fs * 0.75, a: 'middle', c: S.mute, halo: true});
+  if (p.supplyLabel) g += text(px, py + fs * 1.9, p.Emin && E.Emin ? CF.t`power supply (> ${E.Emin.toFixed(2)} V)` : CF.t('power supply'), {fs: fs * 0.75, a: 'middle', c: S.mute, halo: true});
   if (p.eFlow) { const ec = S.mode === 'color' ? '#1f4fa3' : '#000'; const y = py - fs * 1.9; const aX = Math.min(xA, xC), bX = Math.max(xA, xC);
     // electrons leave the anode toward the + terminal, and leave the − terminal toward the cathode
     const segL = [aX + fs * 0.3, px - pw / 2 - fs * 0.3], segR = [px + pw / 2 + fs * 0.3, bX - fs * 0.3];
     if (anodeLeft) { g += CF.arrow(segL[0], y, segL[1], y, {w: S.lw * 1.1, hl: fs * 0.55, c: ec}) + CF.arrow(segR[0], y, segR[1], y, {w: S.lw * 1.1, hl: fs * 0.55, c: ec}); }
     else { g += CF.arrow(segL[1], y, segL[0], y, {w: S.lw * 1.1, hl: fs * 0.55, c: ec}) + CF.arrow(segR[1], y, segR[0], y, {w: S.lw * 1.1, hl: fs * 0.55, c: ec}); }
     g += text((segL[0] + segL[1]) / 2, y - fs * 0.35, 'e^{−}', {fs: fs * 0.85, a: 'middle', rich: true, c: ec}) + text((segR[0] + segR[1]) / 2, y - fs * 0.35, 'e^{−}', {fs: fs * 0.85, a: 'middle', rich: true, c: ec}); }
-  if (p.roles !== 'none') { [[xA, true], [xC, false]].forEach(([x, isAn], i) => { const left = x < W / 2; const tx = left ? bx - fs * 0.7 : bx + bw + fs * 0.7; const ly0 = by + fs * 0.6; const t = p.roles === 'blank' ? '______' : `${isAn ? 'Anode' : 'Cathode'}${p.signs ? (isAn ? ' (+)' : ' (−)') : ''}`;
-      g += text(tx, ly0, t, {fs: fs * 0.9, a: left ? 'end' : 'start', b: true, id: 'r' + i}); if (p.roles === 'full') g += text(tx, ly0 + fs * 1.15, isAn ? 'oxidation' : 'reduction', {fs: fs * 0.8, a: left ? 'end' : 'start', c: S.mute});
+  if (p.roles !== 'none') { [[xA, true], [xC, false]].forEach(([x, isAn], i) => { const left = x < W / 2; const tx = left ? bx - fs * 0.7 : bx + bw + fs * 0.7; const ly0 = by + fs * 0.6; const t = p.roles === 'blank' ? '______' : `${isAn ? CF.t('Anode') : CF.t('Cathode')}${p.signs ? (isAn ? ' (+)' : ' (−)') : ''}`;
+      g += text(tx, ly0, t, {fs: fs * 0.9, a: left ? 'end' : 'start', b: true, id: 'r' + i}); if (p.roles === 'full') g += text(tx, ly0 + fs * 1.15, isAn ? CF.t('oxidation') : CF.t('reduction'), {fs: fs * 0.8, a: left ? 'end' : 'start', c: S.mute});
       if (p.products && p.productLabels) g += text(tx, ly0 + fs * (p.roles === 'full' ? 2.3 : 1.15), (isAn ? E.an[0] : E.cat[0]).replace(' on the object', ''), {fs: fs * 0.85, a: left ? 'end' : 'start', rich: 'auto', c: S.mode === 'color' ? '#1f5fbf' : '#000'}); }); }
   if (p.solLabels) g += text(W / 2, by + bh + fs * (E.molten && p.heat ? 2.7 : 1.2), E.sol, {fs: fs * 0.9, a: 'middle', rich: 'auto', id: 'sol'});
   if (p.halfEqs) { const ty = H - eqH + fs * 1.0; g += text(W * 0.27, ty, (anodeLeft ? E.an : E.cat)[1], {fs: Math.min(fs * 0.82, W * 0.45 / 26), a: 'middle', rich: 'auto'}) + text(W * 0.73, ty, (anodeLeft ? E.cat : E.an)[1], {fs: Math.min(fs * 0.82, W * 0.45 / 26), a: 'middle', rich: 'auto'}); }
   g += B.front;
-  const facts = [`${ELY_NAMES[p.ely]}: anode (+) oxidation ${E.an[1].replace(/[_^{}]/g, '')}; cathode (−) reduction ${E.cat[1].replace(/[_^{}]/g, '')}`];
-  if (E.Emin) facts.push(`Minimum applied voltage about ${E.Emin.toFixed(2)} V`);
-  if (E.metal) { const q = p.current * p.minutes * 60; const mol = q / F / E.n; facts.push(`${p.current} A for ${p.minutes} min = ${q.toFixed(0)} C = ${(q / F).toFixed(4)} mol e⁻ → ${(mol * E.mm).toFixed(3)} g ${E.metal}`); }
+  const facts = [CF.t`${ELY_NAMES[p.ely]}: anode (+) oxidation ${E.an[1].replace(/[_^{}]/g, '')}; cathode (−) reduction ${E.cat[1].replace(/[_^{}]/g, '')}`];
+  if (E.Emin) facts.push(CF.t`Minimum applied voltage about ${E.Emin.toFixed(2)} V`);
+  if (E.metal) { const q = p.current * p.minutes * 60; const mol = q / F / E.n; facts.push(CF.t`${p.current} A for ${p.minutes} min = ${q.toFixed(0)} C = ${(q / F).toFixed(4)} mol e⁻ → ${(mol * E.mm).toFixed(3)} g ${E.metal}`); }
   return {body: g, facts, key: facts.join('. ')};
 }
 function render(p, S, W, H, cm) { return p.cell === 'electrolytic' ? electrolytic(p, S, W, H, cm) : galvanic(p, S, W, H, cm); }
-const HOPTS = Object.entries(HALF).map(([k, v]) => [k, `${v[0]}/${v[1].replace(/[\^{}]/g, '')}  (E° = ${v[3].toFixed(2)} V)`]);
+const HOPTS = Object.entries(HALF).map(([k, v]) => [k, CF.t`${v[0]}/${v[1].replace(/[\^{}]/g, '')}  (E° = ${v[3].toFixed(2)} V)`]);
 CF.register({
-  render, id: 'echem', label: 'Electrochemical cells', group: 'Electrochemistry',
+  render, id: 'echem', label: CF.t('Electrochemical cells'), group: 'Electrochemistry',
   defaults: {cell: 'galvanic', left: 'zn', right: 'cu', cL: 1, cR: 1, showConc: true, anion: 'no3', salt: 'KNO3', meter: 'reading', eFlow: true, ionFlow: true, roles: 'full', signs: true, electrodeLabels: true, solLabels: true, bridgeLabel: true, halfEqs: true,
     ely: 'nacl_l', inert: 'Pt', anodeSide: 'left', heat: true, products: true, productLabels: true, supplyLabel: true, Emin: true, current: 2.0, minutes: 30},
-  note: 'The anode is chosen from the standard reduction potentials, so the electron flow, signs and salt bridge ions always agree. The answer key has E°cell, ΔG°, K and the Nernst voltage, or for electrolysis the products and the mass plated by the current and time you set.',
-  controls: p => FS('Cell', ctl('fig', 'cell', 'Type', 'sel', p, {opts: [['galvanic', 'Galvanic (voltaic) cell'], ['electrolytic', 'Electrolytic cell']]}))
-    + FS('Galvanic cell', ctl('fig', 'left', 'Left half-cell', 'sel', p, {opts: HOPTS}) + ctl('fig', 'right', 'Right half-cell', 'sel', p, {opts: HOPTS}) + ctl('fig', 'cL', 'Left concentration (M)', 'num', p, {step: 0.1, min: 0.001}) + ctl('fig', 'cR', 'Right concentration (M)', 'num', p, {step: 0.1, min: 0.001})
-      + ctl('fig', 'anion', 'Salts', 'sel', p, {opts: [['no3', 'Nitrates'], ['so4', 'Sulfates']]}) + ctl('fig', 'salt', 'Salt bridge', 'sel', p, {opts: [['KNO3', 'KNO₃'], ['NaNO3', 'NaNO₃'], ['KCl', 'KCl'], ['Na2SO4', 'Na₂SO₄'], ['none', 'Unlabeled']]})
-      + ctl('fig', 'meter', 'Meter', 'sel', p, {opts: [['reading', 'Voltmeter with reading'], ['blank', 'Voltmeter, no reading'], ['bulb', 'Light bulb']]}) + ctl('fig', 'ionFlow', 'Ion flow in the salt bridge', 'chk', p) + ctl('fig', 'showConc', 'Concentrations on the labels', 'chk', p) + ctl('fig', 'bridgeLabel', 'Label the salt bridge', 'chk', p))
-    + FS('Electrolytic cell', ctl('fig', 'ely', 'Setup', 'sel', p, {opts: Object.entries(ELY_NAMES)}) + ctl('fig', 'inert', 'Inert electrodes', 'sel', p, {opts: [['Pt', 'Platinum'], ['C', 'Graphite']]}) + ctl('fig', 'anodeSide', 'Anode on the', 'sel', p, {opts: [['left', 'Left'], ['right', 'Right']]})
-      + ctl('fig', 'products', 'Show products (bubbles, plating)', 'chk', p) + ctl('fig', 'productLabels', 'Name the products', 'chk', p) + ctl('fig', 'heat', 'Heat under molten salts', 'chk', p) + ctl('fig', 'supplyLabel', 'Label the power supply', 'chk', p) + ctl('fig', 'Emin', 'Minimum voltage on the label', 'chk', p)
-      + ctl('fig', 'current', 'Current for the key (A)', 'num', p, {step: 0.1, min: 0}) + ctl('fig', 'minutes', 'Time for the key (min)', 'num', p, {step: 1, min: 0}))
-    + FS('Labels', ctl('fig', 'roles', 'Anode and cathode', 'sel', p, {opts: [['full', 'Name and process'], ['name', 'Name only'], ['blank', 'Blanks to fill in'], ['none', 'None']]}) + ctl('fig', 'signs', 'Signs (+/−)', 'chk', p) + ctl('fig', 'eFlow', 'Electron flow arrows', 'chk', p)
-      + ctl('fig', 'electrodeLabels', 'Electrode labels', 'chk', p) + ctl('fig', 'solLabels', 'Solution labels', 'chk', p) + ctl('fig', 'halfEqs', 'Half-reactions', 'chk', p)),
+  note: CF.t('The anode is chosen from the standard reduction potentials, so the electron flow, signs and salt bridge ions always agree. The answer key has E°cell, ΔG°, K and the Nernst voltage, or for electrolysis the products and the mass plated by the current and time you set.'),
+  controls: p => FS(CF.t('Cell'), ctl('fig', 'cell', CF.t('Type'), 'sel', p, {opts: [['galvanic', CF.t('Galvanic (voltaic) cell')], ['electrolytic', CF.t('Electrolytic cell')]]}))
+    + FS(CF.t('Galvanic cell'), ctl('fig', 'left', CF.t('Left half-cell'), 'sel', p, {opts: HOPTS}) + ctl('fig', 'right', CF.t('Right half-cell'), 'sel', p, {opts: HOPTS}) + ctl('fig', 'cL', CF.t('Left concentration (M)'), 'num', p, {step: 0.1, min: 0.001}) + ctl('fig', 'cR', CF.t('Right concentration (M)'), 'num', p, {step: 0.1, min: 0.001})
+      + ctl('fig', 'anion', CF.t('Salts'), 'sel', p, {opts: [['no3', CF.t('Nitrates')], ['so4', CF.t('Sulfates')]]}) + ctl('fig', 'salt', CF.t('Salt bridge'), 'sel', p, {opts: [['KNO3', 'KNO₃'], ['NaNO3', 'NaNO₃'], ['KCl', 'KCl'], ['Na2SO4', 'Na₂SO₄'], ['none', CF.t('Unlabeled')]]})
+      + ctl('fig', 'meter', CF.t('Meter'), 'sel', p, {opts: [['reading', CF.t('Voltmeter with reading')], ['blank', CF.t('Voltmeter, no reading')], ['bulb', CF.t('Light bulb')]]}) + ctl('fig', 'ionFlow', CF.t('Ion flow in the salt bridge'), 'chk', p) + ctl('fig', 'showConc', CF.t('Concentrations on the labels'), 'chk', p) + ctl('fig', 'bridgeLabel', CF.t('Label the salt bridge'), 'chk', p))
+    + FS(CF.t('Electrolytic cell'), ctl('fig', 'ely', CF.t('Setup'), 'sel', p, {opts: Object.entries(ELY_NAMES)}) + ctl('fig', 'inert', CF.t('Inert electrodes'), 'sel', p, {opts: [['Pt', CF.t('Platinum')], ['C', CF.t('Graphite')]]}) + ctl('fig', 'anodeSide', CF.t('Anode on the'), 'sel', p, {opts: [['left', CF.t('Left')], ['right', CF.t('Right')]]})
+      + ctl('fig', 'products', CF.t('Show products (bubbles, plating)'), 'chk', p) + ctl('fig', 'productLabels', CF.t('Name the products'), 'chk', p) + ctl('fig', 'heat', CF.t('Heat under molten salts'), 'chk', p) + ctl('fig', 'supplyLabel', CF.t('Label the power supply'), 'chk', p) + ctl('fig', 'Emin', CF.t('Minimum voltage on the label'), 'chk', p)
+      + ctl('fig', 'current', CF.t('Current for the key (A)'), 'num', p, {step: 0.1, min: 0}) + ctl('fig', 'minutes', CF.t('Time for the key (min)'), 'num', p, {step: 1, min: 0}))
+    + FS(CF.t('Labels'), ctl('fig', 'roles', CF.t('Anode and cathode'), 'sel', p, {opts: [['full', CF.t('Name and process')], ['name', CF.t('Name only')], ['blank', CF.t('Blanks to fill in')], ['none', CF.t('None')]]}) + ctl('fig', 'signs', CF.t('Signs (+/−)'), 'chk', p) + ctl('fig', 'eFlow', CF.t('Electron flow arrows'), 'chk', p)
+      + ctl('fig', 'electrodeLabels', CF.t('Electrode labels'), 'chk', p) + ctl('fig', 'solLabels', CF.t('Solution labels'), 'chk', p) + ctl('fig', 'halfEqs', CF.t('Half-reactions'), 'chk', p)),
   numeric: ['cL', 'cR', 'current', 'minutes'],
   varyDefaults: {vPair: true},
-  varyControls: o => ctl('vt', 'vPair', 'Different metals on each form', 'chk', o),
+  varyControls: o => ctl('vt', 'vPair', CF.t('Different metals on each form'), 'chk', o),
   vary: (base, o, r, n) => { const metals = ['zn', 'cu', 'ag', 'ni', 'fe', 'pb', 'sn', 'mg', 'al', 'co', 'cd']; return Array.from({length: n}, () => { if (!o.vPair) return {...base}; if (base.cell === 'electrolytic') return {...base, ely: CF.shuffle(r, Object.keys(ELY))[0]}; const [a, b] = CF.shuffle(r, metals); return {...base, left: a, right: b}; }); },
   fileName: p => p.cell === 'electrolytic' ? 'electrolysis-' + p.ely : `galvanic-${p.left}-${p.right}`,
   test: {cellCalc, HALF, ELY, halfEq}

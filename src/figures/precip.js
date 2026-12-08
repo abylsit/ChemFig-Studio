@@ -60,30 +60,31 @@ function precipRender(p, S, W, H, cm) {
   const lab1 = `${p.s1}(aq)`, lab2 = `${p.s2}(aq)`;
   if (nb === 3) { beaker(x0, m.ions1, 0, lab1); svg += text(x0 + bw + opW / 2, top + fs * 0.6 + bh * 0.55, '+', {fs: fs * 2, a: 'middle', b: true});
     beaker(x0 + bw + opW, m.ions2, 0, lab2); const ax = x0 + 2 * bw + opW + fs * 0.4, ay = top + fs * 0.6 + bh * 0.52; svg += CF.arrow(ax, ay, ax + opW - fs * 0.8, ay, {w: S.lw * 1.4, hl: fs * 0.8});
-    const lf = Object.fromEntries(Object.entries(m.left).filter(([, v]) => v > 0)); if (!p.blankAfter) beaker(x0 + 2 * (bw + opW), lf, m.nppt, p.mixLabel || 'After mixing'); else beaker(x0 + 2 * (bw + opW), {}, 0, p.mixLabel || 'After mixing'); }
-  else { const lf = Object.fromEntries(Object.entries(m.left).filter(([, v]) => v > 0)); beaker(x0, lf, m.nppt, p.mixLabel || 'After mixing'); }
+    const lf = Object.fromEntries(Object.entries(m.left).filter(([, v]) => v > 0)); if (!p.blankAfter) beaker(x0 + 2 * (bw + opW), lf, m.nppt, p.mixLabel || CF.t('After mixing')); else beaker(x0 + 2 * (bw + opW), {}, 0, p.mixLabel || CF.t('After mixing')); }
+  else { const lf = Object.fromEntries(Object.entries(m.left).filter(([, v]) => v > 0)); beaker(x0, lf, m.nppt, p.mixLabel || CF.t('After mixing')); }
   if (p.key) { const ky = top + fs * 0.6 + bh + labH + fs * 0.6; const kr = P.key(keyNames, fs * 0.6, ky, W - fs * 1.2, Math.min(k, fs * 0.6), pal, S, {center: true, charges: p.charges});
     svg += `<g data-lid="key"${CF.off.key ? ` transform="translate(${f(CF.off.key[0])} ${f(CF.off.key[1])})"` : ''}>${kr.svg}</g>`; }
   const ionList = o => Object.entries(o).filter(([, v]) => v > 0).map(([kk, v]) => `${v} ${kk.replace('^', '')}`).join(', ');
   const facts = [`${p.s1}(aq): ${ionList(m.ions1)}`, `${p.s2}(aq): ${ionList(m.ions2)}`];
-  if (m.ppt) { const [nc, na] = ratio(m.ppt.c, m.ppt.a); facts.push(`Precipitate: ${m.ppt.formula}(s), ${m.nppt} formula unit${m.nppt === 1 ? '' : 's'}`, `Net ionic equation: ${nc > 1 ? nc : ''}${m.ppt.c.replace('^', '')}(aq) + ${na > 1 ? na : ''}${m.ppt.a.replace('^', '')}(aq) → ${m.ppt.formula}(s)`);
-    const spect = Object.keys(m.all).filter(x => x !== m.ppt.c && x !== m.ppt.a); facts.push(`Spectator ions: ${spect.map(x => x.replace('^', '')).join(', ')}`);
-    const lrIon = m.left[m.ppt.c] > 0 ? m.ppt.a : m.left[m.ppt.a] > 0 ? m.ppt.c : null; facts.push(`Limiting ion: ${lrIon ? lrIon.replace('^', '') : 'neither (exact amounts)'}; left in solution: ${ionList(m.left)}`); }
-  else facts.push('No precipitate: every combination is soluble');
-  return {body: svg, facts, key: m.ppt ? `${m.ppt.formula}(s) × ${m.nppt}` : 'no precipitate'};
+  if (m.ppt) { const [nc, na] = ratio(m.ppt.c, m.ppt.a); facts.push(m.nppt === 1 ? CF.t`Precipitate: ${m.ppt.formula}(s), ${m.nppt} formula unit` : CF.t`Precipitate: ${m.ppt.formula}(s), ${m.nppt} formula units`, CF.t`Net ionic equation: ${nc > 1 ? nc : ''}${m.ppt.c.replace('^', '')}(aq) + ${na > 1 ? na : ''}${m.ppt.a.replace('^', '')}(aq) → ${m.ppt.formula}(s)`);
+    const spect = Object.keys(m.all).filter(x => x !== m.ppt.c && x !== m.ppt.a); facts.push(CF.t`Spectator ions: ${spect.map(x => x.replace('^', '')).join(', ')}`);
+    const lrIon = m.left[m.ppt.c] > 0 ? m.ppt.a : m.left[m.ppt.a] > 0 ? m.ppt.c : null; facts.push(CF.t`Limiting ion: ${lrIon ? lrIon.replace('^', '') : CF.t('neither (exact amounts)')}; left in solution: ${ionList(m.left)}`); }
+  else facts.push(CF.t('No precipitate: every combination is soluble'));
+  return {body: svg, facts, key: m.ppt ? `${m.ppt.formula}(s) × ${m.nppt}` : CF.t('no precipitate')};
 }
 const S1 = ['AgNO3', 'Pb(NO3)2', 'Ba(NO3)2', 'Ca(NO3)2', 'Sr(NO3)2', 'Mg(NO3)2', 'Cu(NO3)2', 'Fe(NO3)3', 'Zn(NO3)2', 'Ni(NO3)2', 'BaCl2', 'CaCl2', 'CuCl2'];
 const S2 = ['NaCl', 'KCl', 'NaBr', 'KBr', 'KI', 'NaI', 'Na2SO4', 'K2SO4', 'Na2CO3', 'K2CO3', 'NaOH', 'KOH', 'Na3PO4', 'K3PO4', 'K2CrO4', 'Na2S', 'NaCH3COO', 'NH4Cl'];
 CF.register({
-  render: precipRender, id: 'precip', label: 'Precipitation beakers', group: 'Particles',
+  render: precipRender, id: 'precip', label: CF.t('Precipitation beakers'), group: 'Particles',
   defaults: {s1: 'AgNO3', n1: 4, s2: 'NaCl', n2: 3, layout: 'three', labels: true, key: true, charges: 'center', psize: 1, seed: 3, blankAfter: false, mixLabel: 'After mixing'},
-  note: 'Two solutions and the mixture after they react, in the AP style. The app uses the solubility rules to find the precipitate, works out the limiting ion, and leaves the spectator and excess ions in solution. Water molecules are not drawn.',
-  controls: p => FS('Solutions', ctl('fig', 's1', 'First solution', 'sel', p, {opts: S1.map(x => [x, x])}) + ctl('fig', 'n1', 'Formula units in the first beaker', 'num', p, {step: 1, min: 0, max: 12}) + ctl('fig', 's2', 'Second solution', 'sel', p, {opts: S2.map(x => [x, x])}) + ctl('fig', 'n2', 'Formula units in the second beaker', 'num', p, {step: 1, min: 0, max: 12}))
-    + FS('Layout', ctl('fig', 'layout', 'Show', 'sel', p, {opts: [['three', 'Both solutions and the mixture'], ['after', 'The mixture only']]}) + ctl('fig', 'blankAfter', 'Leave the mixture beaker empty', 'chk', p) + ctl('fig', 'mixLabel', 'Label for the mixture', 'text', p) + ctl('fig', 'labels', 'Labels under the beakers', 'chk', p) + ctl('fig', 'key', 'Key', 'chk', p))
-    + FS('Particles', ctl('fig', 'psize', 'Particle size (× auto)', 'num', p, {step: 0.1, min: 0.3}) + ctl('fig', 'charges', 'Ion charges', 'sel', p, {opts: [['center', 'On the ion'], ['corner', 'Beside the ion'], ['none', 'Hidden']]}) + ctl('fig', 'seed', 'Arrangement (any number)', 'num', p, {step: 1})),
+  prose: {mixLabel: CF.t('After mixing')},
+  note: CF.t('Two solutions and the mixture after they react, in the AP style. The app uses the solubility rules to find the precipitate, works out the limiting ion, and leaves the spectator and excess ions in solution. Water molecules are not drawn.'),
+  controls: p => FS(CF.t('Solutions'), ctl('fig', 's1', CF.t('First solution'), 'sel', p, {opts: S1.map(x => [x, x])}) + ctl('fig', 'n1', CF.t('Formula units in the first beaker'), 'num', p, {step: 1, min: 0, max: 12}) + ctl('fig', 's2', CF.t('Second solution'), 'sel', p, {opts: S2.map(x => [x, x])}) + ctl('fig', 'n2', CF.t('Formula units in the second beaker'), 'num', p, {step: 1, min: 0, max: 12}))
+    + FS(CF.t('Layout'), ctl('fig', 'layout', CF.t('Show'), 'sel', p, {opts: [['three', CF.t('Both solutions and the mixture')], ['after', CF.t('The mixture only')]]}) + ctl('fig', 'blankAfter', CF.t('Leave the mixture beaker empty'), 'chk', p) + ctl('fig', 'mixLabel', CF.t('Label for the mixture'), 'text', p) + ctl('fig', 'labels', CF.t('Labels under the beakers'), 'chk', p) + ctl('fig', 'key', CF.t('Key'), 'chk', p))
+    + FS(CF.t('Particles'), ctl('fig', 'psize', CF.t('Particle size (× auto)'), 'num', p, {step: 0.1, min: 0.3}) + ctl('fig', 'charges', CF.t('Ion charges'), 'sel', p, {opts: [['center', CF.t('On the ion')], ['corner', CF.t('Beside the ion')], ['none', CF.t('Hidden')]]}) + ctl('fig', 'seed', CF.t('Arrangement (any number)'), 'num', p, {step: 1})),
   numeric: ['n1', 'n2'],
   varyDefaults: {vPair: true, vCounts: true},
-  varyControls: o => ctl('vt', 'vPair', 'Different pair of solutions on each form', 'chk', o) + ctl('vt', 'vCounts', 'Different amounts on each form', 'chk', o),
+  varyControls: o => ctl('vt', 'vPair', CF.t('Different pair of solutions on each form'), 'chk', o) + ctl('vt', 'vCounts', CF.t('Different amounts on each form'), 'chk', o),
   vary: (base, o, r, n) => { const pairs = CF.shuffle(r, S1.flatMap(a => S2.filter(b => { const m = mix({s1: a, s2: b, n1: 2, n2: 2}); return m.ppt && m.nppt > 0; }).map(b => [a, b])));
     return Array.from({length: n}, (_, i) => { const p = {...base}; if (o.vPair) [p.s1, p.s2] = pairs[i % pairs.length]; if (o.vCounts) { p.n1 = 2 + Math.floor(r() * 4); p.n2 = 2 + Math.floor(r() * 4); } p.seed = Math.floor(r() * 1e6); return p; }); },
   fileName: p => 'precipitation-' + mix(p).ppt?.formula?.replace(/[()]/g, '') || 'mix',
@@ -114,15 +115,15 @@ function hydRender(p, S, W, H, cm) {
     svg += lines + shell + P.draw(sp, cx, cy, k, 0, pal, S, {charges: 'center', symbols: false});
     if (p.labels) svg += text(cx, H - fs * 0.6, P.label(ion), {fs, a: 'middle', rich: 'auto', b: true, id: 'hl' + j});
   });
-  const facts = ions.map(ion => { const pos = P.species(ion).charge > 0; return `${ion}: water molecules point their ${pos ? 'partially negative oxygen' : 'partially positive hydrogen'} ends toward the ${pos ? 'cation' : 'anion'} (ion–dipole attraction)`; });
+  const facts = ions.map(ion => { const pos = P.species(ion).charge > 0; return pos ? CF.t`${ion}: water molecules point their partially negative oxygen ends toward the cation (ion–dipole attraction)` : CF.t`${ion}: water molecules point their partially positive hydrogen ends toward the anion (ion–dipole attraction)`; });
   return {body: svg, facts, key: facts.join(' ')};
 }
 CF.register({
-  render: hydRender, id: 'hydration', label: 'Hydrated ions', group: 'Particles',
+  render: hydRender, id: 'hydration', label: CF.t('Hydrated ions'), group: 'Particles',
   defaults: {which: 'both', cat: 'Na+', an: 'Cl-', nw: 6, psize: 1, dipole: false, partial: false, labels: true, symbols: false, tilt: false},
-  note: 'Water molecules around a dissolved ion with the correct orientation: oxygen toward cations, hydrogen toward anions.',
-  controls: p => FS('Ions', ctl('fig', 'which', 'Show', 'sel', p, {opts: [['both', 'A cation and an anion'], ['cation', 'The cation only'], ['anion', 'The anion only']]}) + ctl('fig', 'cat', 'Cation', 'sel', p, {opts: ['Li+', 'Na+', 'K+', 'Mg2+', 'Ca2+', 'Al3+', 'Ag+', 'Cu2+'].map(x => [x, x])}) + ctl('fig', 'an', 'Anion', 'sel', p, {opts: ['F-', 'Cl-', 'Br-', 'I-', 'O2-', 'S2-'].map(x => [x, x])}) + ctl('fig', 'nw', 'Water molecules around each ion', 'num', p, {step: 1, min: 3, max: 10}))
-    + FS('Labels', ctl('fig', 'dipole', 'Dashed ion–dipole lines', 'chk', p) + ctl('fig', 'partial', 'Partial charges (δ+, δ−)', 'chk', p) + ctl('fig', 'symbols', 'Element symbols on atoms', 'chk', p) + ctl('fig', 'labels', 'Name the ions', 'chk', p) + ctl('fig', 'psize', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
+  note: CF.t('Water molecules around a dissolved ion with the correct orientation: oxygen toward cations, hydrogen toward anions.'),
+  controls: p => FS(CF.t('Ions'), ctl('fig', 'which', CF.t('Show'), 'sel', p, {opts: [['both', CF.t('A cation and an anion')], ['cation', CF.t('The cation only')], ['anion', CF.t('The anion only')]]}) + ctl('fig', 'cat', CF.t('Cation'), 'sel', p, {opts: ['Li+', 'Na+', 'K+', 'Mg2+', 'Ca2+', 'Al3+', 'Ag+', 'Cu2+'].map(x => [x, x])}) + ctl('fig', 'an', CF.t('Anion'), 'sel', p, {opts: ['F-', 'Cl-', 'Br-', 'I-', 'O2-', 'S2-'].map(x => [x, x])}) + ctl('fig', 'nw', CF.t('Water molecules around each ion'), 'num', p, {step: 1, min: 3, max: 10}))
+    + FS(CF.t('Labels'), ctl('fig', 'dipole', CF.t('Dashed ion–dipole lines'), 'chk', p) + ctl('fig', 'partial', CF.t('Partial charges (δ+, δ−)'), 'chk', p) + ctl('fig', 'symbols', CF.t('Element symbols on atoms'), 'chk', p) + ctl('fig', 'labels', CF.t('Name the ions'), 'chk', p) + ctl('fig', 'psize', CF.t('Size (× auto)'), 'num', p, {step: 0.1, min: 0.3})),
   fileName: () => 'hydrated-ions'
 });
 })();

@@ -1,6 +1,6 @@
 /* ChemFig Studio core: helpers, plotting frame, text, style, registry, export.
    Original work by Andrew Irvine, PolyForm Noncommercial 1.0.0. */
-var CF = window.CF = {figs: {}, order: []};
+Object.assign(CF, {figs: {}, order: []});
 (function () {
 'use strict';
 const $ = CF.$ = s => document.querySelector(s);
@@ -167,11 +167,25 @@ CF.place = (fr, x, y, lines, fs, pref) => {
 
 /* ---------- registry and rendering ---------- */
 CF.register = fig => { CF.figs[fig.id] = fig; CF.order.push(fig.id); };
-CF.SIZES = {test: ['Test question, 5 × 3.25 in', 5, 3.25], handout: ['Handout full width, 6.5 × 4 in', 6.5, 4], slide: ['Slide 16:9, 10 × 5.63 in', 10, 5.625], square: ['Square, 4 × 4 in', 4, 4], custom: ['Custom size', null, null]};
+// These fields are prose, not input to a chemistry parser. Keep their canonical
+// defaults on disk and substitute the display form only on a rendering copy.
+CF.displayParams = (fig, p, edited = []) => {
+  if (!fig.prose) return p;
+  const shown = {...p};
+  for (const k of Object.keys(fig.prose)) {
+    if (edited.includes(k)) continue;
+    const label = fig.prose[k];
+    if (typeof label === 'function') shown[k] = label(p);
+    else if (p[k] === fig.defaults[k]) shown[k] = label;
+  }
+  return shown;
+};
+CF.SIZES = {test: [CF.t('Test question, 5 × 3.25 in'), 5, 3.25], handout: [CF.t('Handout full width, 6.5 × 4 in'), 6.5, 4], slide: [CF.t('Slide 16:9, 10 × 5.63 in'), 10, 5.625], square: [CF.t('Square, 4 × 4 in'), 4, 4], custom: [CF.t('Custom size'), null, null]};
 CF.titleOf = (c, auto) => c.titleMode === 'none' ? '' : c.titleMode === 'custom' ? c.title : auto;
 // Render one figure to a standalone SVG string. Returns {svg, facts, key, W, H}.
-CF.render = (type, p, c, form) => {
+CF.render = (type, p, c, form, edited) => {
   const fig = CF.figs[type]; const S = CF.styleOf(c); CF.S = S;
+  p = CF.displayParams(fig, p, edited);
   CF.off = (p && p._off) || {};
   let W = c.w * 96, H = c.h * 96;
   if (fig.measure && p.fit) { const m = fig.measure(p, S, c); if (m) { W = m[0]; H = m[1]; } }
@@ -181,7 +195,7 @@ CF.render = (type, p, c, form) => {
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${f(W / 96, 3)}in" height="${f(H / 96, 3)}in" viewBox="0 0 ${f(W)} ${f(H)}" font-family="${esc(S.font)}">`;
   if (!c.transp) s += `<rect width="100%" height="100%" fill="#fff"/>`;
   s += r.body;
-  if (form && c.stamp) s += CF.text(S.fs * 0.6, H - S.fs * 0.6, 'Form ' + form, {fs: S.fs * 0.9, b: true});
+  if (form && c.stamp) s += CF.text(S.fs * 0.6, H - S.fs * 0.6, CF.t`Form ${form}`, {fs: S.fs * 0.9, b: true});
   s += '</svg>';
   return {svg: s, facts: r.facts || [], key: r.key || '', W, H};
 };
@@ -218,25 +232,25 @@ let dl = null;
 CF.saveFile = async (name, data) => {
   if (CF.host === 'desktop') {
     const T = window.__TAURI__; const ext = name.split('.').pop();
-    const path = await T.dialog.save({defaultPath: name, filters: [{name: ext.toUpperCase() + ' file', extensions: [ext]}]});
+    const path = await T.dialog.save({defaultPath: name, filters: [{name: CF.t`${ext.toUpperCase()} file`, extensions: [ext]}]});
     if (!path) return false;
     await T.core.invoke('save_file', await CF.toBytes(data), {headers: {'x-path': encodeURIComponent(path)}});
     return true;
   }
   if (CF.host === 'claude') {
     if (!dl) { try { dl = await window.claude.use('downloads'); } catch (e) { dl = null; } }
-    if (!dl) { CF.toast('Downloads are not available in this view. Use Copy image or Copy SVG code.'); return false; }
-    try { await dl.save({filename: name, data}); return true; } catch (e) { CF.toast(e && e.code === 'declined' ? 'Download cancelled' : 'Could not save the file (' + (e && e.code || 'error') + ')'); return false; }
+    if (!dl) { CF.toast(CF.t('Downloads are not available in this view. Use Copy image or Copy SVG code.')); return false; }
+    try { await dl.save({filename: name, data}); return true; } catch (e) { CF.toast(e && e.code === 'declined' ? CF.t('Download cancelled') : CF.t`Could not save the file (${e && e.code || CF.t('error')})`); return false; }
   }
   const b = data instanceof Blob ? data : new Blob([data]); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); return true;
 };
 // Save many files: a folder in the desktop app, otherwise one zip.
 CF.saveMany = async (zipName, files) => {
   if (CF.host === 'desktop') {
-    const T = window.__TAURI__; const dir = await T.dialog.open({directory: true, title: 'Choose a folder for the files'});
+    const T = window.__TAURI__; const dir = await T.dialog.open({directory: true, title: CF.t('Choose a folder for the files')});
     if (!dir) return false; const sep = dir.includes('\\') ? '\\' : '/';
     for (const [name, data] of files) await T.core.invoke('save_file', await CF.toBytes(data), {headers: {'x-path': encodeURIComponent(dir + sep + name)}});
-    CF.toast(files.length + ' files saved'); return true;
+    CF.toast(CF.t`${files.length} files saved`); return true;
   }
   return CF.saveFile(zipName, await CF.makeZip(files));
 };

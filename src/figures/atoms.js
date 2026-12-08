@@ -7,7 +7,7 @@ function parseNuc(s) { const m = String(s).trim().match(/^([A-Z][a-z]?)(?:-(\d+)
   const A = m[2] ? +m[2] : E.massNum(Z); if (!A || A < Z) return null; const q = m[4] ? (m[4] === '+' ? 1 : -1) * (m[3] ? +m[3] : 1) : 0; if (Z - q < 0) return null; return {Z, A, q, sym: E.SYM[Z]}; }
 const list = s => String(s || '').split(/[,;]+/).map(parseNuc).filter(Boolean);
 const qText = q => q ? (Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '−') : '';
-const nameOf = d => (E.NAME[d.Z] || d.sym) + '-' + d.A + (d.q ? ` ${d.q > 0 ? 'cation' : 'anion'} (${qText(d.q)})` : '');
+const nameOf = d => (E.NAME[d.Z] || d.sym) + '-' + d.A + (d.q ? ` ${d.q > 0 ? CF.t('cation') : CF.t('anion')} (${qText(d.q)})` : '');
 const counts = d => ({p: d.Z, n: d.A - d.Z, e: d.Z - d.q});
 // Bohr shells: 2, 8, 8, 2 for Z up to 20, then electrons per shell from the configuration
 function shells(Z, q) { const e = Z - q; if (Z <= 20 && e <= 20) { const out = []; let left = e; for (const cap of [2, 8, 8, 2]) { if (left <= 0) break; out.push(Math.min(cap, left)); left -= cap; } return out; }
@@ -39,19 +39,21 @@ function bohrRender(p, S, W, H, cm) {
   let svg = title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : ''; const facts = [];
   items.forEach((d, i) => { const cx = cw * (i + 0.5), cy = top + (H - top - (2 * R + (p.caption ? fs * 2.8 : 0))) / 2 + R;
     svg += `<g data-lid="a${i}"${CF.off['a' + i] ? ` transform="translate(${f(CF.off['a' + i][0])} ${f(CF.off['a' + i][1])})"` : ''}>${drawBohr(d, cx, cy, R, S, p)}</g>`;
-    const capY = Math.min(H - fs * 0.9, cy + R + fs * 2.4); if (p.caption === 'nuclide') svg += `<g data-lid="c${i}">${nucSvg(cx, capY, d, fs * 0.8)}</g>`; else if (p.caption === 'name') svg += text(cx, capY, E.NAME[d.Z] ? E.NAME[d.Z][0].toUpperCase() + E.NAME[d.Z].slice(1) + (d.q ? ' ion' : '') : d.sym, {fs, a: 'middle', id: 'c' + i}); else if (p.caption === 'letter') svg += text(cx, capY, String.fromCharCode(65 + i), {fs, a: 'middle', b: true, id: 'c' + i});
-    const c = counts(d); facts.push(`${p.caption === 'letter' ? String.fromCharCode(65 + i) + ': ' : ''}${nameOf(d)}: ${c.p} protons, ${c.n} neutrons, ${c.e} electrons; shells ${shells(d.Z, d.q).join(', ')}; ${shells(d.Z, d.q).slice(-1)[0]} valence electron${shells(d.Z, d.q).slice(-1)[0] === 1 ? '' : 's'} in the outer shell`); });
+    const capY = Math.min(H - fs * 0.9, cy + R + fs * 2.4); if (p.caption === 'nuclide') svg += `<g data-lid="c${i}">${nucSvg(cx, capY, d, fs * 0.8)}</g>`; else if (p.caption === 'name') svg += text(cx, capY, E.NAME[d.Z] ? E.NAME[d.Z][0].toUpperCase() + E.NAME[d.Z].slice(1) + (d.q ? CF.t(' ion') : '') : d.sym, {fs, a: 'middle', id: 'c' + i}); else if (p.caption === 'letter') svg += text(cx, capY, String.fromCharCode(65 + i), {fs, a: 'middle', b: true, id: 'c' + i});
+    const c = counts(d), sh = shells(d.Z, d.q), outer = sh[sh.length - 1];
+    const valence = outer === 1 ? CF.t`${outer} valence electron in the outer shell` : CF.t`${outer} valence electrons in the outer shell`;
+    facts.push(CF.t`${p.caption === 'letter' ? String.fromCharCode(65 + i) + ': ' : ''}${nameOf(d)}: ${c.p} protons, ${c.n} neutrons, ${c.e} electrons; shells ${sh.join(', ')}; ${valence}`); });
   return {body: svg, facts, key: facts.join(' | ')};
 }
 function nuclideRender(p, S, W, H, cm) {
   const L = list(p.atoms); const items = L.length ? L : [parseNuc('C-14')]; const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.6;
   let svg = title ? text(W / 2, fs * 1.7, title, {fs: fs * 1.12, a: 'middle', b: true, id: 'title'}) : ''; const facts = []; const r = CF.rng(+p.seed || 1);
-  items.forEach(d => { const c = counts(d); facts.push(`${nameOf(d)}: ${c.p} p, ${c.n} n, ${c.e} e, mass number ${d.A}`); });
+  items.forEach(d => { const c = counts(d); facts.push(CF.t`${nameOf(d)}: ${c.p} p, ${c.n} n, ${c.e} e, mass number ${d.A}`); });
   if (p.layout === 'notation') { const cw = W / items.length; const wOf = d => tw(d.sym, 1.7) + Math.max(tw(String(d.A), 1), tw(String(d.Z), 1)) + tw(qText(d.q), 1) + 0.3; const nf = Math.min(fs * 2.4, ...items.map(d => cw * 0.85 / wOf(d)), (H - top) / 4);
     items.forEach((d, i) => { svg += `<g data-lid="n${i}">${nucSvg(cw * (i + 0.5) + (tw(String(d.A), nf) - tw(qText(d.q), nf)) / 2, top + (H - top) / 2 + nf * 0.6, d, nf)}</g>`; if (p.names) svg += text(cw * (i + 0.5), Math.min(H - fs * 0.6, top + (H - top) / 2 + nf * 1.0 + fs * 1.8), nameOf(d).replace(/ \(.*/, ''), {fs: fs * 0.85, a: 'middle', id: 'nm' + i}); });
     return {body: svg, facts, key: facts.join(' | ')}; }
   // table: notation | protons | neutrons | electrons | mass number
-  const heads = ['Symbol', 'Protons', 'Neutrons', 'Electrons', 'Mass number']; const nr = items.length + 1; const rh = Math.min((H - top - fs * 0.4) / nr, fs * 3.4); const cwid = [W * 0.28, W * 0.18, W * 0.18, W * 0.18, W * 0.18].map(w => w * 0.98); const x0 = W * 0.01;
+  const heads = [CF.t('Symbol'), CF.t('Protons'), CF.t('Neutrons'), CF.t('Electrons'), CF.t('Mass number')]; const nr = items.length + 1; const rh = Math.min((H - top - fs * 0.4) / nr, fs * 3.4); const cwid = [W * 0.28, W * 0.18, W * 0.18, W * 0.18, W * 0.18].map(w => w * 0.98); const x0 = W * 0.01;
   const tfs = Math.min(fs, rh * 0.42); let y = top;
   heads.forEach((h, j) => { const x = x0 + cwid.slice(0, j).reduce((s, v) => s + v, 0); svg += `<rect x="${f(x)}" y="${f(y)}" width="${f(cwid[j])}" height="${f(rh)}" fill="${S.mode === 'bw' ? '#fff' : S.zebra}" stroke="#000" stroke-width="${f(S.lw * 0.8)}"/>` + text(x + cwid[j] / 2, y + rh / 2 + tfs * 0.35, h, {fs: Math.min(tfs, cwid[j] * 0.9 / Math.max(1, tw(h, 1, true))), a: 'middle', b: true}); });
   items.forEach((d, i) => { y += rh; const c = counts(d); const mode = p.blanks === 'none' ? 'all' : p.blanks === 'symbol' ? 'sym' : p.blanks === 'counts' ? 'cnt' : (r() < 0.5 ? 'sym' : 'cnt');
@@ -62,26 +64,26 @@ function nuclideRender(p, S, W, H, cm) {
 }
 const SAMPLE = ['H-1', 'H-2', 'H-3', 'C-12', 'C-14', 'N-15', 'O-18', 'Na-23 +', 'Mg-24 2+', 'Al-27 3+', 'Cl-35 -', 'Cl-37 -', 'K-39 +', 'Ca-40 2+', 'O-16 2-', 'S-32 2-', 'F-19 -', 'Fe-56 3+', 'Cu-63 2+', 'Br-81 -', 'U-235', 'U-238', 'Co-60', 'I-131'];
 CF.register({
-  render: bohrRender, id: 'bohr', label: 'Bohr models', group: 'Atoms',
+  render: bohrRender, id: 'bohr', label: CF.t('Bohr models'), group: 'Atoms',
   defaults: {atoms: 'C, Na, Cl-', nucleus: 'counts', caption: 'nuclide', blankE: false, size: 1},
-  note: 'Type atoms or ions such as C, Na+, Cl-37- or Mg-26 2+, separated by commas. Shells fill 2, 8, 8, 2 for the first 20 elements. Leave the shells empty for students to fill in.',
-  controls: p => FS('Atoms', ctl('fig', 'atoms', 'Atoms or ions (C, Na+, Cl-37-)', 'text', p, {wide: true}) + ctl('fig', 'nucleus', 'Nucleus shows', 'sel', p, {opts: [['counts', 'Protons and neutrons'], ['symbol', 'Element symbol'], ['none', 'Nothing']]})
-    + ctl('fig', 'caption', 'Caption', 'sel', p, {opts: [['nuclide', 'Nuclide symbol'], ['name', 'Name'], ['letter', 'Letter (for a quiz)'], ['', 'None']]}) + ctl('fig', 'blankE', 'Empty shells (students add electrons)', 'chk', p) + ctl('fig', 'size', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
+  note: CF.t('Type atoms or ions such as C, Na+, Cl-37- or Mg-26 2+, separated by commas. Shells fill 2, 8, 8, 2 for the first 20 elements. Leave the shells empty for students to fill in.'),
+  controls: p => FS(CF.t('Atoms'), ctl('fig', 'atoms', CF.t('Atoms or ions (C, Na+, Cl-37-)'), 'text', p, {wide: true}) + ctl('fig', 'nucleus', CF.t('Nucleus shows'), 'sel', p, {opts: [['counts', CF.t('Protons and neutrons')], ['symbol', CF.t('Element symbol')], ['none', CF.t('Nothing')]]})
+    + ctl('fig', 'caption', CF.t('Caption'), 'sel', p, {opts: [['nuclide', CF.t('Nuclide symbol')], ['name', CF.t('Name')], ['letter', CF.t('Letter (for a quiz)')], ['', CF.t('None')]]}) + ctl('fig', 'blankE', CF.t('Empty shells (students add electrons)'), 'chk', p) + ctl('fig', 'size', CF.t('Size (× auto)'), 'num', p, {step: 0.1, min: 0.3})),
   varyDefaults: {vAtom: true},
-  varyControls: o => ctl('vt', 'vAtom', 'Different atoms on each form', 'chk', o),
+  varyControls: o => ctl('vt', 'vAtom', CF.t('Different atoms on each form'), 'chk', o),
   vary: (base, o, r, n) => Array.from({length: n}, () => { if (!o.vAtom) return {...base}; const cnt = Math.max(1, list(base.atoms).length); const zs = CF.shuffle(r, Array.from({length: 20}, (_, i) => i + 1)).slice(0, cnt); return {...base, atoms: zs.map(z => E.SYM[z]).join(', ')}; }),
   fileName: () => 'bohr-models',
   test: {shells, parseNuc}
 });
 CF.register({
-  render: nuclideRender, id: 'nuclide', label: 'Isotope notation', group: 'Atoms',
+  render: nuclideRender, id: 'nuclide', label: CF.t('Isotope notation'), group: 'Atoms',
   defaults: {atoms: 'C-14, Cl-37 -, Mg-24 2+, U-235', layout: 'table', blanks: 'mixed', seed: 1, names: true},
-  note: 'Type nuclides as symbol-mass number with an optional charge, such as C-14, Cl-37 -, Fe-56 3+. The table can leave out the symbol or the particle counts on each row for students to fill in; the key has every value.',
-  controls: p => FS('Nuclides', ctl('fig', 'atoms', 'Nuclides (C-14, Cl-37 -, Fe-56 3+)', 'text', p, {wide: true}) + ctl('fig', 'layout', 'Layout', 'sel', p, {opts: [['table', 'Table of protons, neutrons, electrons'], ['notation', 'Symbols in a row']]})
-    + ctl('fig', 'blanks', 'Leave blank', 'sel', p, {opts: [['mixed', 'Mixed: symbol or counts on each row'], ['counts', 'The counts'], ['symbol', 'The symbol'], ['none', 'Nothing (answer key)']]}) + ctl('fig', 'seed', 'Blank pattern seed', 'num', p, {step: 1}) + ctl('fig', 'names', 'Names under symbols (row layout)', 'chk', p)),
+  note: CF.t('Type nuclides as symbol-mass number with an optional charge, such as C-14, Cl-37 -, Fe-56 3+. The table can leave out the symbol or the particle counts on each row for students to fill in; the key has every value.'),
+  controls: p => FS(CF.t('Nuclides'), ctl('fig', 'atoms', CF.t('Nuclides (C-14, Cl-37 -, Fe-56 3+)'), 'text', p, {wide: true}) + ctl('fig', 'layout', CF.t('Layout'), 'sel', p, {opts: [['table', CF.t('Table of protons, neutrons, electrons')], ['notation', CF.t('Symbols in a row')]]})
+    + ctl('fig', 'blanks', CF.t('Leave blank'), 'sel', p, {opts: [['mixed', CF.t('Mixed: symbol or counts on each row')], ['counts', CF.t('The counts')], ['symbol', CF.t('The symbol')], ['none', CF.t('Nothing (answer key)')]]}) + ctl('fig', 'seed', CF.t('Blank pattern seed'), 'num', p, {step: 1}) + ctl('fig', 'names', CF.t('Names under symbols (row layout)'), 'chk', p)),
   numeric: ['seed'],
   varyDefaults: {vAtom: true},
-  varyControls: o => ctl('vt', 'vAtom', 'Different nuclides on each form', 'chk', o),
+  varyControls: o => ctl('vt', 'vAtom', CF.t('Different nuclides on each form'), 'chk', o),
   vary: (base, o, r, n) => Array.from({length: n}, () => { if (!o.vAtom) return {...base, seed: Math.floor(r() * 1000)}; const cnt = Math.max(1, list(base.atoms).length); return {...base, seed: Math.floor(r() * 1000), atoms: CF.shuffle(r, SAMPLE).slice(0, cnt).join(', ')}; }),
   fileName: () => 'isotope-notation',
   test: {parseNuc, counts}

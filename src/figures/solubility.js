@@ -28,8 +28,8 @@ function interp(ys, T) {
 function render(p, S, W, H, cm) {
   const names = String(p.subs).split(/[,\n]+/).map(s => s.trim()).filter(s => DATA[s]).slice(0, 8);
   const fs = S.fs, ymax = +p.ymax || 150;
-  const title = CF.titleOf(cm, 'Solubility curves');
-  const fr = CF.frame(S, W, H, {x0: 0, x1: 100, y0: 0, y1: ymax, title, xl: cm.xl || 'Temperature (°C)', yl: cm.yl || 'Solubility (g solute / 100 g H_2O)', xt: Array.from({length: 11}, (_, i) => ({v: i * 10, l: String(i * 10)})),
+  const title = CF.titleOf(cm, CF.t('Solubility curves'));
+  const fr = CF.frame(S, W, H, {x0: 0, x1: 100, y0: 0, y1: ymax, title, xl: cm.xl || CF.t('Temperature (°C)'), yl: cm.yl || CF.t('Solubility (g solute / 100 g H_2O)'), xt: Array.from({length: 11}, (_, i) => ({v: i * 10, l: String(i * 10)})),
     yt: Array.from({length: Math.floor(ymax / 10) + 1}, (_, i) => ({v: i * 10, l: i % (ymax > 160 ? 4 : 2) === 0 ? String(i * 10) : null}))});
   const {X, Y} = fr; let b = fr.under, ann = '';
   if (p.fine && !S.grid) { for (let t = 0; t <= 100; t += 5) b += `<line x1="${f(X(t))}" y1="${f(fr.T)}" x2="${f(X(t))}" y2="${f(fr.T + fr.ph)}" stroke="${S.grid_c}" stroke-width="${f(t % 10 ? S.lw * 0.3 : S.lw * 0.5)}"/>`;
@@ -49,21 +49,22 @@ function render(p, S, W, H, cm) {
     const xL = anchor === 'end' ? X(tl) + dx - lw : X(tl) + dx; used.push([tl, yl, xL, xL + lw]);
     ann += text(X(tl) + dx, Y(yl) - fs * (top ? -0.4 : 0.6), nm, {fs: fs * 0.85, a: anchor, rich: 'auto', c: p.mono ? '#000' : st.c, halo: true, id: 'l' + i}); });
   if (p.point) { const x = X(+p.pT), y = Y(+p.pG); ann += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(fs * 0.35)}" fill="${S.acc}"/>` + text(x + fs * 0.5, y - fs * 0.4, p.pLabel || 'P', {fs: fs * 0.9, b: true, c: S.acc, halo: true, id: 'pt'}); }
-  const facts = names.map(nm => `${nm}: ${f(interp(DATA[nm], 20), 1)} g at 20 °C, ${f(interp(DATA[nm], 50), 1)} g at 50 °C, ${f(interp(DATA[nm], 80), 1)} g at 80 °C`);
-  if (p.point) names.forEach(nm => { const s = interp(DATA[nm], +p.pT); const st = Math.abs(p.pG - s) < s * 0.02 ? 'saturated' : p.pG > s ? 'supersaturated' : 'unsaturated'; facts.push(`Point ${p.pLabel || 'P'} (${p.pG} g at ${p.pT} °C) for ${nm}: ${st} (solubility ${f(s, 1)} g)`); });
-  facts.push('Values are approximate handbook data. Gas solubility decreases as temperature rises.');
-  return {body: b + ann + fr.over, facts, key: p.point ? facts.filter(x => x.startsWith('Point')).join('; ') : names.join(', ')};
+  const facts = names.map(nm => CF.t`${nm}: ${f(interp(DATA[nm], 20), 1)} g at 20 °C, ${f(interp(DATA[nm], 50), 1)} g at 50 °C, ${f(interp(DATA[nm], 80), 1)} g at 80 °C`);
+  const pointFacts = p.point ? names.map(nm => { const s = interp(DATA[nm], +p.pT); const st = Math.abs(p.pG - s) < s * 0.02 ? CF.t('saturated') : p.pG > s ? CF.t('supersaturated') : CF.t('unsaturated'); return CF.t`Point ${p.pLabel || 'P'} (${p.pG} g at ${p.pT} °C) for ${nm}: ${st} (solubility ${f(s, 1)} g)`; }) : [];
+  facts.push(...pointFacts);
+  facts.push(CF.t('Values are approximate handbook data. Gas solubility decreases as temperature rises.'));
+  return {body: b + ann + fr.over, facts, key: p.point ? pointFacts.join('; ') : names.join(', ')};
 }
 CF.register({
-  render, id: 'solubility', label: 'Solubility curves', group: 'Graphs',
+  render, id: 'solubility', label: CF.t('Solubility curves'), group: 'Graphs',
   defaults: {subs: 'KNO3, NaNO3, KCl, NaCl, KClO3, NH4Cl, NH3, Ce2(SO4)3', ymax: 150, fine: true, mono: false, point: false, pT: 50, pG: 60, pLabel: 'P'},
-  note: 'Approximate handbook solubility data, drawn as smooth curves. Built in: ' + Object.keys(DATA).join(', ') + '.',
-  controls: p => FS('Solutes', ctl('fig', 'subs', 'Solutes, separated by commas', 'text', p, {wide: true}) + `<p class="hint">Built in: ${Object.keys(DATA).join(', ')}</p>` + ctl('fig', 'ymax', 'Solubility axis max (g)', 'num', p, {step: 10, min: 20}))
-    + FS('Look', ctl('fig', 'fine', 'Fine grid like a printed chart', 'chk', p) + ctl('fig', 'mono', 'All curves the same color', 'chk', p))
-    + FS('Point to classify', ctl('fig', 'point', 'Mark a point', 'chk', p) + (p.point ? ctl('fig', 'pT', 'Temperature (°C)', 'num', p) + ctl('fig', 'pG', 'Grams per 100 g water', 'num', p) + ctl('fig', 'pLabel', 'Point label', 'text', p) : '')),
+  note: CF.t`Approximate handbook solubility data, drawn as smooth curves. Built in: ${Object.keys(DATA).join(', ')}.`,
+  controls: p => FS(CF.t('Solutes'), ctl('fig', 'subs', CF.t('Solutes, separated by commas'), 'text', p, {wide: true}) + `<p class="hint">${CF.esc(CF.t`Built in: ${Object.keys(DATA).join(', ')}`)}</p>` + ctl('fig', 'ymax', CF.t('Solubility axis max (g)'), 'num', p, {step: 10, min: 20}))
+    + FS(CF.t('Look'), ctl('fig', 'fine', CF.t('Fine grid like a printed chart'), 'chk', p) + ctl('fig', 'mono', CF.t('All curves the same color'), 'chk', p))
+    + FS(CF.t('Point to classify'), ctl('fig', 'point', CF.t('Mark a point'), 'chk', p) + (p.point ? ctl('fig', 'pT', CF.t('Temperature (°C)'), 'num', p) + ctl('fig', 'pG', CF.t('Grams per 100 g water'), 'num', p) + ctl('fig', 'pLabel', CF.t('Point label'), 'text', p) : '')),
   redrawOn: ['point'],
   varyDefaults: {vPoint: true},
-  varyControls: o => ctl('vt', 'vPoint', 'Move the marked point', 'chk', o),
+  varyControls: o => ctl('vt', 'vPoint', CF.t('Move the marked point'), 'chk', o),
   vary: (base, o, r, n) => Array.from({length: n}, () => { const p = {...base}; if (o.vPoint) { p.point = true; p.pT = CF.pick(r, [20, 30, 40, 50, 60, 70, 80]); p.pG = CF.pick(r, [20, 30, 40, 50, 60, 70, 80, 90, 100]); } return p; }),
   fileName: () => 'solubility-curves',
   test: {interp, DATA}

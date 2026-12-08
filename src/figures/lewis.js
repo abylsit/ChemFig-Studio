@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const {f, text, ctl, fs: FS, esc} = CF; const M = CF.M;
-const molOpts = () => M.KEYS.map(k => [k, `${M.LIB[k].f.replace(/\^/g, '')}  ${M.LIB[k].name}${M.LIB[k].adv ? ' (expanded octet)' : ''}`]);
+const molOpts = () => M.KEYS.map(k => [k, `${M.LIB[k].f.replace(/\^/g, '')}  ${M.LIB[k].name}${M.LIB[k].adv ? CF.t(' (expanded octet)') : ''}`]);
 const qs = q => q === 0 ? '' : (Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '−');
 // lone-pair directions (radians, screen coords) for atom i given n pairs: pick the 8 compass slots farthest from bonds
 function lpSlots(pts, m, i, n) { const p = pts[i]; const taken = M.neighbors(m, i).map(([j]) => Math.atan2(pts[j].y - p.y, pts[j].x - p.x)); const slots = [];
@@ -51,15 +51,19 @@ function plantLewis(m, st, kind, r) {
   if (!opts.includes(kind)) kind = CF.pick(r, opts);
   let msg = '';
   const around = i => 2 * s2.lps[i] + 2 * m.bonds.reduce((a, b, k) => a + (b[0] === i || b[1] === i ? s2.orders[k] : 0), 0);
-  if (kind === 'lpmissing') { const i = CF.pick(r, heavyLp); s2.lps[i]--; msg = `${el(i)} is missing a lone pair (${around(i)} electrons around it)`; }
-  if (kind === 'lpextra') { const i = CF.pick(r, heavy); s2.lps[i]++; msg = `${el(i)} has an extra lone pair (${around(i)} electrons around it)`; }
-  if (kind === 'bondmissing') { const k = CF.pick(r, multi); s2.orders[k]--; const [a, b] = m.bonds[k]; msg = `the ${el(a)}–${el(b)} bond should be ${['', 'single', 'double', 'triple'][st.orders[k]]}; ${around(a) < 8 && el(a) !== 'H' ? el(a) : el(b)} is left without an octet`; }
-  if (kind === 'bondextra') { const k = CF.pick(r, single); s2.orders[k]++; const [a, b] = m.bonds[k]; msg = `the ${el(a)}–${el(b)} bond should be ${['', 'single', 'double', 'triple'][st.orders[k]]}, not ${['', 'single', 'double', 'triple'][s2.orders[k]]}`; }
-  if (kind === 'hlp') { const hs = [...Array(n).keys()].filter(isH); const i = CF.pick(r, hs); s2.lps[i]++; msg = 'a hydrogen atom has a lone pair (H holds only 2 electrons)'; }
+  if (kind === 'lpmissing') { const i = CF.pick(r, heavyLp); s2.lps[i]--; msg = CF.t`${el(i)} is missing a lone pair (${around(i)} electrons around it)`; }
+  if (kind === 'lpextra') { const i = CF.pick(r, heavy); s2.lps[i]++; msg = CF.t`${el(i)} has an extra lone pair (${around(i)} electrons around it)`; }
+  if (kind === 'bondmissing') { const k = CF.pick(r, multi); s2.orders[k]--; const [a, b] = m.bonds[k]; msg = CF.t`the ${el(a)}–${el(b)} bond should be ${['', CF.t('single'), CF.t('double'), CF.t('triple')][st.orders[k]]}; ${around(a) < 8 && el(a) !== 'H' ? el(a) : el(b)} is left without an octet`; }
+  if (kind === 'bondextra') { const k = CF.pick(r, single); s2.orders[k]++; const [a, b] = m.bonds[k]; msg = CF.t`the ${el(a)}–${el(b)} bond should be ${['', CF.t('single'), CF.t('double'), CF.t('triple')][st.orders[k]]}, not ${['', CF.t('single'), CF.t('double'), CF.t('triple')][s2.orders[k]]}`; }
+  if (kind === 'hlp') { const hs = [...Array(n).keys()].filter(isH); const i = CF.pick(r, hs); s2.lps[i]++; msg = CF.t('a hydrogen atom has a lone pair (H holds only 2 electrons)'); }
   const used = 2 * s2.lps.reduce((a, x) => a + x, 0) + 2 * s2.orders.reduce((a, x) => a + x, 0);
   s2.fc = m.atoms.map((a, i) => M.VAL[a[0]] - 2 * s2.lps[i] - m.bonds.reduce((t, b, k) => t + (b[0] === i || b[1] === i ? s2.orders[k] : 0), 0));
-  return {st: s2, msg: msg + (used !== tot ? `; the structure shows ${used} valence electrons instead of ${tot}` : ''), kind};
+  return {st: s2, msg: msg + (used !== tot ? CF.t`; the structure shows ${used} valence electrons instead of ${tot}` : ''), kind};
 }
+const geometryNames = {linear: CF.t('linear'), 'trigonal planar': CF.t('trigonal planar'), tetrahedral: CF.t('tetrahedral'), 'trigonal bipyramidal': CF.t('trigonal bipyramidal'), octahedral: CF.t('octahedral'), bent: CF.t('bent'), 'trigonal pyramidal': CF.t('trigonal pyramidal'), seesaw: CF.t('seesaw'), 'T-shaped': CF.t('T-shaped'), 'square pyramidal': CF.t('square pyramidal'), 'square planar': CF.t('square planar')};
+const geometryName = s => geometryNames[s] || s;
+const angleName = s => s === 'none' ? CF.t('none') : s.replace(' and ', CF.t(' and ||pair'));
+const lonePairs = n => n === 1 ? CF.t`${n} lone pair` : CF.t`${n} lone pairs`;
 function lewisRender(p, S, W, H, cm) {
   const keys = String(p.list || '').split(/[,\s]+/).filter(k => M.LIB[k]); const mk = keys.length ? keys : [p.mol];
   const fs = S.fs; const title = CF.titleOf(cm, ''); const top = title ? fs * 2.6 : fs * 0.4; const capH = p.names ? fs * 1.8 : 0;
@@ -77,21 +81,21 @@ function lewisRender(p, S, W, H, cm) {
   });
   const facts = mk.map(k => { const m = M.LIB[k], sts = M.structures(k, p.rule), st = sts[0]; const c = M.central(m); const bonded = M.neighbors(m, c).length; const g = M.geometry(bonded, st.lps[c]);
     const tot = m.atoms.reduce((s, a) => s + M.VAL[a[0]], 0) - m.q;
-    return `${m.f.replace('^', '')} (${m.name}): ${tot} valence electrons; ${sts.length > 1 ? sts.length + ' resonance structures; ' : ''}central ${m.atoms[c][0]} has ${bonded} bonded atom${bonded > 1 ? 's' : ''} and ${st.lps[c]} lone pair${st.lps[c] === 1 ? '' : 's'}: ${g.edg} electron domains, ${g.shape[0]} shape${st.fc.some(x => x) ? '; formal charges ' + m.atoms.map((a, j) => st.fc[j] ? `${a[0]} ${qs(st.fc[j])}` : '').filter(Boolean).join(', ') : ''}`; });
-  const errs = cells.filter(c => c.msg).map(c => `Planted error in ${c.m.f.replace('^', '')}${mk.length > 1 ? ' (structure ' + (cells.indexOf(c) + 1) + ')' : ''}: ${c.msg}`); facts.unshift(...errs);
+    return CF.t`${m.f.replace('^', '')} (${m.name}): ${tot} valence electrons; ${sts.length > 1 ? CF.t`${sts.length} resonance structures; ` : ''}central ${m.atoms[c][0]} has ${bonded > 1 ? CF.t`${bonded} bonded atoms` : CF.t`${bonded} bonded atom`} and ${lonePairs(st.lps[c])}: ${geometryName(g.edg)} electron domains, ${geometryName(g.shape[0])} shape${st.fc.some(x => x) ? CF.t`; formal charges ${m.atoms.map((a, j) => st.fc[j] ? `${a[0]} ${qs(st.fc[j])}` : '').filter(Boolean).join(', ')}` : ''}`; });
+  const errs = cells.filter(c => c.msg).map(c => CF.t`Planted error in ${c.m.f.replace('^', '')}${mk.length > 1 ? CF.t` (structure ${cells.indexOf(c) + 1})` : ''}: ${c.msg}`); facts.unshift(...errs);
   return {body: svg, facts, key: errs.length ? errs.join(' | ') : facts.join(' | ')};
 }
 CF.register({
-  render: lewisRender, id: 'lewis', label: 'Lewis structures', group: 'Molecules',
+  render: lewisRender, id: 'lewis', label: CF.t('Lewis structures'), group: 'Molecules',
   defaults: {mol: 'co2', list: '', rule: 'fc', mode: 'complete', error: '', errWhich: 'each', errSeed: 1, resonance: true, which: 0, fc: true, fcCircle: true, brackets: true, bondDots: false, names: true, nameStyle: 'formula', colorAtoms: false, size: 1, atomScale: 1},
-  note: 'Structures come from a search over every way to place the electrons, keeping the ones with the smallest formal charges (or octets only). Incomplete versions leave out lone pairs or multiple bonds for students to finish. Several molecules: type their keys, such as "h2o, nh3, ch4".',
-  controls: p => FS('Molecule', ctl('fig', 'mol', 'Molecule or ion', 'sel', p, {opts: molOpts()}) + ctl('fig', 'list', 'Or several, by key (h2o, nh3, co2...)', 'text', p, {wide: true}) + ctl('fig', 'rule', 'Best structure', 'sel', p, {opts: [['fc', 'Smallest formal charges (expanded octets allowed)'], ['octet', 'Octet rule only']]}) + ctl('fig', 'resonance', 'Show all resonance structures', 'chk', p) + ctl('fig', 'which', 'Which structure, if not all', 'num', p, {step: 1, min: 0}))
-    + FS('Complete or incomplete', ctl('fig', 'mode', 'Draw', 'sel', p, {opts: [['complete', 'Complete structure'], ['nolp', 'Bonds only (no lone pairs)'], ['skeleton', 'Skeleton (single bonds, no lone pairs)'], ['nocentral', 'Missing the lone pairs on the central atom'], ['noouter', 'Missing the lone pairs on outer atoms']]}) + ctl('fig', 'fc', 'Show formal charges', 'chk', p) + ctl('fig', 'fcCircle', 'Circle the formal charges', 'chk', p) + ctl('fig', 'brackets', 'Brackets and charge for ions', 'chk', p) + ctl('fig', 'bondDots', 'Bonds as dot pairs', 'chk', p))
-    + FS('Find the mistake', ctl('fig', 'error', 'Planted error', 'sel', p, {opts: [['', 'None'], ['random', 'Random kind'], ['lpmissing', 'Missing lone pair'], ['lpextra', 'Extra lone pair'], ['bondmissing', 'Multiple bond drawn as single'], ['bondextra', 'Extra bond'], ['hlp', 'Lone pair on hydrogen']]}) + ctl('fig', 'errWhich', 'With several molecules', 'sel', p, {opts: [['each', 'Every structure has a mistake'], ['one', 'Only one structure is wrong']]}) + ctl('fig', 'errSeed', 'Error seed', 'num', p, {step: 1}))
-    + FS('Labels', ctl('fig', 'names', 'Label under each structure', 'chk', p) + ctl('fig', 'nameStyle', 'Label', 'sel', p, {opts: [['formula', 'Formula'], ['name', 'Name'], ['both', 'Both']]}) + ctl('fig', 'colorAtoms', 'Color the element symbols (color mode)', 'chk', p) + ctl('fig', 'size', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
+  note: CF.t('Structures come from a search over every way to place the electrons, keeping the ones with the smallest formal charges (or octets only). Incomplete versions leave out lone pairs or multiple bonds for students to finish. Several molecules: type their keys, such as "h2o, nh3, ch4".'),
+  controls: p => FS(CF.t('Molecule'), ctl('fig', 'mol', CF.t('Molecule or ion'), 'sel', p, {opts: molOpts()}) + ctl('fig', 'list', CF.t('Or several, by key (h2o, nh3, co2...)'), 'text', p, {wide: true}) + ctl('fig', 'rule', CF.t('Best structure'), 'sel', p, {opts: [['fc', CF.t('Smallest formal charges (expanded octets allowed)')], ['octet', CF.t('Octet rule only')]]}) + ctl('fig', 'resonance', CF.t('Show all resonance structures'), 'chk', p) + ctl('fig', 'which', CF.t('Which structure, if not all'), 'num', p, {step: 1, min: 0}))
+    + FS(CF.t('Complete or incomplete'), ctl('fig', 'mode', CF.t('Draw'), 'sel', p, {opts: [['complete', CF.t('Complete structure')], ['nolp', CF.t('Bonds only (no lone pairs)')], ['skeleton', CF.t('Skeleton (single bonds, no lone pairs)')], ['nocentral', CF.t('Missing the lone pairs on the central atom')], ['noouter', CF.t('Missing the lone pairs on outer atoms')]]}) + ctl('fig', 'fc', CF.t('Show formal charges'), 'chk', p) + ctl('fig', 'fcCircle', CF.t('Circle the formal charges'), 'chk', p) + ctl('fig', 'brackets', CF.t('Brackets and charge for ions'), 'chk', p) + ctl('fig', 'bondDots', CF.t('Bonds as dot pairs'), 'chk', p))
+    + FS(CF.t('Find the mistake'), ctl('fig', 'error', CF.t('Planted error'), 'sel', p, {opts: [['', CF.t('None')], ['random', CF.t('Random kind')], ['lpmissing', CF.t('Missing lone pair')], ['lpextra', CF.t('Extra lone pair')], ['bondmissing', CF.t('Multiple bond drawn as single')], ['bondextra', CF.t('Extra bond')], ['hlp', CF.t('Lone pair on hydrogen')]]}) + ctl('fig', 'errWhich', CF.t('With several molecules'), 'sel', p, {opts: [['each', CF.t('Every structure has a mistake')], ['one', CF.t('Only one structure is wrong')]]}) + ctl('fig', 'errSeed', CF.t('Error seed'), 'num', p, {step: 1}))
+    + FS(CF.t('Labels'), ctl('fig', 'names', CF.t('Label under each structure'), 'chk', p) + ctl('fig', 'nameStyle', CF.t('Label'), 'sel', p, {opts: [['formula', CF.t('Formula')], ['name', CF.t('Name')], ['both', CF.t('Both')]]}) + ctl('fig', 'colorAtoms', CF.t('Color the element symbols (color mode)'), 'chk', p) + ctl('fig', 'size', CF.t('Size (× auto)'), 'num', p, {step: 0.1, min: 0.3})),
   numeric: ['which', 'errSeed'],
   varyDefaults: {vMol: true},
-  varyControls: o => ctl('vt', 'vMol', 'Different molecule on each form', 'chk', o),
+  varyControls: o => ctl('vt', 'vMol', CF.t('Different molecule on each form'), 'chk', o),
   vary: (base, o, r, n) => { const pool = CF.shuffle(r, ['h2o', 'nh3', 'ch4', 'co2', 'hcn', 'ch2o', 'pcl3', 'nf3', 'h2s', 'of2', 'ch3cl', 'bf3', 'so2', 'o3', 'no3', 'co3', 'n2', 'c2h4', 'c2h2']); return Array.from({length: n}, (_, i) => ({...base, mol: o.vMol ? pool[i % pool.length] : base.mol, list: o.vMol ? '' : base.list, errSeed: Math.floor(r() * 1000)})); },
   fileName: p => 'lewis-' + (p.list ? 'set' : p.mol),
   test: {plantLewis}
@@ -161,23 +165,23 @@ function vseprRender(p, S, W, H, cm) {
     const opts = pn.kind === 'edg' ? {lp: true} : {lp: p.showLP !== 'none', ghostLP: p.showLP === 'ghost'};
     const pp = pn.kind === 'edg' ? {...p, bondDip: false, netDip: false, partial: false} : p;
     svg += `<g data-lid="v${i}"${CF.off['v' + i] ? ` transform="translate(${f(CF.off['v' + i][0])} ${f(CF.off['v' + i][1])})"` : ''}>${drawVsepr(d, cx, cy, L, S, {...pp, lpStyle: pn.kind === 'edg' ? 'lobe' : p.lpStyle}, opts)}</g>`;
-    let y = H - capH + fs * 1.1; if (p.shapeName) { const t = pn.kind === 'edg' ? `Electron domains: ${d.g.edg}` : (p.pair && mk.length === 1 ? `Molecular shape: ${d.g.shape[0]}` : d.g.shape[0]); svg += text(cx, y, t, {fs: fs * 0.95, a: 'middle', id: 'sn' + i}); y += fs * 1.35; }
+    let y = H - capH + fs * 1.1; if (p.shapeName) { const t = pn.kind === 'edg' ? CF.t`Electron domains: ${geometryName(d.g.edg)}` : (p.pair && mk.length === 1 ? CF.t`Molecular shape: ${geometryName(d.g.shape[0])}` : geometryName(d.g.shape[0])); svg += text(cx, y, t, {fs: fs * 0.95, a: 'middle', id: 'sn' + i}); y += fs * 1.35; }
     if (p.names && !(p.pair && i === 0 && mk.length === 1 && false)) svg += text(cx, y, M.label(d.m.f), {fs: fs * 0.95, a: 'middle', rich: 'auto', b: true, id: 'nm' + i});
-    if (pn.kind === 'mol') facts.push(`${d.m.f.replace('^', '')}: ${d.g.steric} electron domains (${d.outs.length} bonded, ${d.g.lp} lone pair${d.g.lp === 1 ? '' : 's'}): ${d.g.edg}; shape ${d.g.shape[0]}; ideal angle ${d.g.shape[1]}; hybridization ${M.HYB[d.g.steric] || '—'}${p.netDip ? `; ${d.polar ? 'polar' : 'nonpolar'}` : ''}`);
+    if (pn.kind === 'mol') facts.push(CF.t`${d.m.f.replace('^', '')}: ${d.g.steric} electron domains (${d.outs.length} bonded, ${lonePairs(d.g.lp)}): ${geometryName(d.g.edg)}; shape ${geometryName(d.g.shape[0])}; ideal angle ${angleName(d.g.shape[1])}; hybridization ${M.HYB[d.g.steric] || '—'}${p.netDip ? `; ${d.polar ? CF.t('polar') : CF.t('nonpolar')}` : ''}`);
   });
   return {body: svg, facts, key: facts.join(' | ')};
 }
 const VS = ['co2', 'bf3', 'so2', 'ch4', 'nh3', 'h2o', 'pcl5', 'sf4', 'clf3', 'xef2', 'sf6', 'brf5', 'xef4', 'ch2o', 'hcn', 'nf3', 'h3o', 'nh4', 'ccl4', 'ch3cl', 'ch2cl2', 'chcl3', 'h2s', 'of2', 'pcl3', 'so3', 'no3', 'co3', 'becl2', 'i3', 'icl4', 'clo3', 'so4', 'po4', 'clo4', 'hcl', 'hf'];
 CF.register({
-  render: vseprRender, id: 'vsepr', label: 'VSEPR shapes', group: 'Molecules',
+  render: vseprRender, id: 'vsepr', label: CF.t('VSEPR shapes'), group: 'Molecules',
   defaults: {mol: 'nh3', list: '', rule: 'fc', pair: false, showLP: 'show', lpStyle: 'lobe', orders: false, bondDip: false, netDip: false, partial: false, angle: false, shapeName: true, names: true, boldCentral: false, size: 1, atomScale: 1},
-  note: 'Wedges come toward you, hashed bonds go away. Lone pairs on the central atom set the shape. Dipole arrows point toward the more electronegative atom; the net dipole is the vector sum.',
-  controls: p => FS('Molecule', ctl('fig', 'mol', 'Molecule or ion', 'sel', p, {opts: VS.filter(k => M.LIB[k]).map(k => [k, `${M.LIB[k].f.replace(/\^/g, '')}  ${M.LIB[k].name}`])}) + ctl('fig', 'list', 'Or several, by key (co2, so2, h2o...)', 'text', p, {wide: true}) + ctl('fig', 'pair', 'Electron-domain geometry beside the shape', 'chk', p))
-    + FS('Drawing', ctl('fig', 'showLP', 'Lone pairs on the central atom', 'sel', p, {opts: [['show', 'Show'], ['ghost', 'Outline only'], ['none', 'Hide']]}) + ctl('fig', 'lpStyle', 'Lone pair style', 'sel', p, {opts: [['lobe', 'Lobes'], ['dots', 'Dot pairs']]}) + ctl('fig', 'orders', 'Show double and triple bonds (in-plane bonds)', 'chk', p) + ctl('fig', 'angle', 'Bond angle', 'chk', p) + ctl('fig', 'boldCentral', 'Bold central atom', 'chk', p))
-    + FS('Polarity', ctl('fig', 'bondDip', 'Bond dipole arrows', 'chk', p) + ctl('fig', 'netDip', 'Net molecular dipole', 'chk', p) + ctl('fig', 'partial', 'Partial charges (δ+, δ−)', 'chk', p))
-    + FS('Labels', ctl('fig', 'shapeName', 'Name the shape', 'chk', p) + ctl('fig', 'names', 'Formula', 'chk', p) + ctl('fig', 'size', 'Size (× auto)', 'num', p, {step: 0.1, min: 0.3})),
+  note: CF.t('Wedges come toward you, hashed bonds go away. Lone pairs on the central atom set the shape. Dipole arrows point toward the more electronegative atom; the net dipole is the vector sum.'),
+  controls: p => FS(CF.t('Molecule'), ctl('fig', 'mol', CF.t('Molecule or ion'), 'sel', p, {opts: VS.filter(k => M.LIB[k]).map(k => [k, `${M.LIB[k].f.replace(/\^/g, '')}  ${M.LIB[k].name}`])}) + ctl('fig', 'list', CF.t('Or several, by key (co2, so2, h2o...)'), 'text', p, {wide: true}) + ctl('fig', 'pair', CF.t('Electron-domain geometry beside the shape'), 'chk', p))
+    + FS(CF.t('Drawing'), ctl('fig', 'showLP', CF.t('Lone pairs on the central atom'), 'sel', p, {opts: [['show', CF.t('Show')], ['ghost', CF.t('Outline only')], ['none', CF.t('Hide')]]}) + ctl('fig', 'lpStyle', CF.t('Lone pair style'), 'sel', p, {opts: [['lobe', CF.t('Lobes')], ['dots', CF.t('Dot pairs')]]}) + ctl('fig', 'orders', CF.t('Show double and triple bonds (in-plane bonds)'), 'chk', p) + ctl('fig', 'angle', CF.t('Bond angle'), 'chk', p) + ctl('fig', 'boldCentral', CF.t('Bold central atom'), 'chk', p))
+    + FS(CF.t('Polarity'), ctl('fig', 'bondDip', CF.t('Bond dipole arrows'), 'chk', p) + ctl('fig', 'netDip', CF.t('Net molecular dipole'), 'chk', p) + ctl('fig', 'partial', CF.t('Partial charges (δ+, δ−)'), 'chk', p))
+    + FS(CF.t('Labels'), ctl('fig', 'shapeName', CF.t('Name the shape'), 'chk', p) + ctl('fig', 'names', CF.t('Formula'), 'chk', p) + ctl('fig', 'size', CF.t('Size (× auto)'), 'num', p, {step: 0.1, min: 0.3})),
   varyDefaults: {vMol: true},
-  varyControls: o => ctl('vt', 'vMol', 'Different molecule on each form', 'chk', o),
+  varyControls: o => ctl('vt', 'vMol', CF.t('Different molecule on each form'), 'chk', o),
   vary: (base, o, r, n) => { const pool = CF.shuffle(r, ['co2', 'bf3', 'so2', 'ch4', 'nh3', 'h2o', 'pcl5', 'sf4', 'clf3', 'xef2', 'sf6', 'xef4', 'ch2o', 'nf3', 'h2s', 'pcl3']); return Array.from({length: n}, (_, i) => ({...base, mol: o.vMol ? pool[i % pool.length] : base.mol, list: o.vMol ? '' : base.list})); },
   fileName: p => 'vsepr-' + (p.list ? 'set' : p.mol),
   test: {vseprData}
